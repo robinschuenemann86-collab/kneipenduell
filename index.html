@@ -1,0 +1,1330 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kneipenduell</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16110d">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root{ --bg:#16110d; --holz:#3b2a1d; --holz2:#56402c; --text:#f6ecd8; --gold:#f0b93a; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 30%,#2a1f17,#120d0a);color:var(--text);font-family:"Trebuchet MS",system-ui,"Segoe UI",sans-serif;overflow:hidden;touch-action:manipulation}
+  #app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
+  #oben{display:flex;justify-content:space-between;align-items:center;padding:6px 10px 4px;font-size:13px;font-weight:700;letter-spacing:.3px}
+  #oben .club{display:flex;align-items:center;gap:6px}
+  #oben .wappen{width:14px;height:16px;border-radius:3px 3px 8px 8px;border:2px solid #fff8}
+  #uhr{font-size:20px;font-variant-numeric:tabular-nums;background:#0008;padding:2px 10px;border-radius:8px}
+  #app{width:100%}
+  #feldWrap{flex:1;min-height:0;min-width:0;display:flex;justify-content:center;align-items:center;padding:0 6px;overflow:hidden}
+  canvas#feld{display:block;border-radius:12px;box-shadow:0 6px 20px #000a;touch-action:none}
+  #unten{padding:8px 8px 10px;background:linear-gradient(#4a3524,#2e2016);border-top:3px solid #6b4c33;border-radius:14px 14px 0 0}
+  #bierLeiste{position:relative;height:22px;background:#120c08;border-radius:11px;overflow:hidden;margin-bottom:8px;border:2px solid #6b4c33}
+  #bierFuell{position:absolute;inset:0 auto 0 0;background:linear-gradient(180deg,#fff6 0 18%,#f4c443 18%,#c98a12);width:0;transition:width .15s}
+  #bierText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;text-shadow:0 1px 2px #000}
+  #reihe{display:flex;gap:6px;align-items:stretch}
+  #hand{display:flex;gap:6px;flex:1}
+  .karte{flex:1;background:linear-gradient(#6d5038,#4a3524);border:2px solid #8a6648;border-radius:10px;padding:2px 2px 5px;text-align:center;cursor:pointer;user-select:none;position:relative;min-width:0;transition:transform .1s}
+  .karte canvas{width:100%;max-width:64px;aspect-ratio:1;display:block;margin:0 auto}
+  .karte .n{font-size:10.5px;line-height:12px;height:24px;overflow:hidden;font-weight:700}
+  .karte .k{position:absolute;top:-8px;left:-6px;background:radial-gradient(circle at 35% 30%,#ffe08a,#e0a21c);color:#3a2a1e;border-radius:50%;width:24px;height:24px;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px #000;border:2px solid #7a5418}
+  .karte.zuteuer{filter:grayscale(.8) brightness(.6)}
+  .karte.gewaehlt{border-color:var(--gold);transform:translateY(-7px);box-shadow:0 0 0 2px #f0b93a66,0 6px 12px #000a}
+  #naechste{width:48px;text-align:center;font-size:10px;opacity:.85;display:flex;flex-direction:column;justify-content:center;align-items:center}
+  #naechste canvas{width:40px;height:40px}
+  #hinweis{font-size:12px;text-align:center;min-height:16px;margin-top:5px;opacity:.85}
+  #overlay{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:5}
+  #overlay .box{background:linear-gradient(#4a3524,#2e2016);border:3px solid var(--gold);border-radius:16px;padding:18px 20px;max-width:440px;margin:12px;text-align:center;max-height:94vh;overflow:auto}
+  #overlay h1{margin:0 0 4px;font-size:30px;letter-spacing:1px;color:var(--gold);text-shadow:0 2px 0 #000}
+  #overlay p{margin:8px 0;font-size:14px;line-height:1.45}
+  #overlay button{margin-top:10px;background:radial-gradient(circle at 50% 30%,#ffe08a,#e0a21c);color:#2a1d12;border:2px solid #7a5418;border-radius:12px;padding:10px 26px;font-size:17px;font-weight:900;cursor:pointer}
+  .vs{display:flex;justify-content:space-around;align-items:center;margin:8px 0;font-weight:800}
+  .vs span{display:block;font-size:12px;font-weight:400;opacity:.85}
+  .liste{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;text-align:left;font-size:12px;margin-top:6px}
+  .liste div{display:flex;align-items:center;gap:6px}
+  .liste canvas{width:30px;height:30px;flex:none}
+  .stufen{display:flex;gap:6px;justify-content:center;margin:12px 0 2px}
+  .stufen button{margin:0 !important;padding:7px 14px !important;font-size:14px !important;background:#2a1d12 !important;color:var(--text) !important;border:2px solid #8a6648 !important}
+  .stufen button.an{background:radial-gradient(circle at 50% 30%,#ffe08a,#e0a21c) !important;color:#2a1d12 !important;border-color:#7a5418 !important}
+  #stufeAnzeige{font-size:11px;opacity:.7;font-weight:400}
+  #tonKnopf{display:flex;align-items:center;gap:4px;background:#0006;color:var(--text);border:1px solid #6b4c33;border-radius:8px;padding:1px 7px;font-size:10px;font-weight:700;cursor:pointer}
+  #tonKnopf svg{width:14px;height:14px}
+  .deckkopf{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px;font-size:13px}
+  .deckkopf #deckZahl{font-size:12px;opacity:.85}
+  #overlay button.mini{margin:0;padding:3px 9px;font-size:11px;background:#2a1d12;color:var(--text);border:1px solid #8a6648;border-radius:8px}
+  #overlay button.zweit{background:#2a1d12;color:var(--text);border-color:#8a6648}
+  #overlay button:disabled{filter:grayscale(1) brightness(.7);cursor:default}
+  .deckgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .dk{position:relative;background:#2a1d12;border:2px solid #5a4130;border-radius:10px;padding:3px 2px 5px;cursor:pointer;user-select:none;opacity:.55;transition:opacity .1s,transform .1s}
+  .dk.an{opacity:1;border-color:var(--gold);background:linear-gradient(#6d5038,#4a3524);box-shadow:0 0 0 1px #f0b93a55}
+  .dk canvas{width:100%;max-width:58px;aspect-ratio:1;display:block;margin:0 auto}
+  .dk b{display:block;font-size:10px;line-height:11px;min-height:22px}
+  .dk span{display:block;font-size:9px;line-height:10px;opacity:.8;min-height:30px}
+  .dk .k{position:absolute;top:-6px;left:-5px;background:radial-gradient(circle at 35% 30%,#ffe08a,#e0a21c);color:#3a2a1e;border-radius:50%;width:20px;height:20px;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #7a5418}
+  .dk .z{position:absolute;top:2px;right:3px;font-size:8px;background:#7b2cbf;color:#fff;border-radius:4px;padding:0 3px}
+  .gegnerdeck{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:4px}
+  .gegnerdeck canvas{width:34px;height:34px;background:#0003;border-radius:6px}
+  /* Hoch- und Querformat */
+  #haupt{flex:1;min-height:0;display:flex;flex-direction:column}
+  body.quer #app{max-width:none}
+  body.quer #oben{padding:3px 12px 2px}
+  body.quer #haupt{flex-direction:row}
+  body.quer #feldWrap{padding:4px 6px}
+  body.quer #unten{width:218px;flex:none;border-radius:14px 0 0 14px;border-top:none;border-left:3px solid #6b4c33;display:flex;flex-direction:column;justify-content:center;padding:8px;overflow:auto}
+  body.quer #reihe{flex-direction:column;gap:6px}
+  body.quer #hand{display:grid;grid-template-columns:1fr 1fr;gap:9px 6px;margin-top:6px}
+  body.quer .karte canvas{max-width:54px}
+  body.quer #naechste{width:auto;flex-direction:row;gap:6px;justify-content:center}
+  body.quer #naechste canvas{width:34px;height:34px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="oben"><div class="club" id="nameHeim"></div><div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px"><div id="uhr">3:00</div><div id="stufeAnzeige"></div><button id="tonKnopf" title="Ton an/aus"></button></div><div class="club" id="nameGast"></div></div>
+  <div id="haupt">
+  <div id="feldWrap"><canvas id="feld"></canvas></div>
+  <div id="unten">
+    <div id="bierLeiste"><div id="bierFuell"></div><div id="bierText">Bier 0 / 10</div></div>
+    <div id="reihe">
+      <div id="hand"></div>
+      <div id="naechste"><div>Nächste</div><canvas id="naechsteC" width="80" height="80"></canvas></div>
+    </div>
+    <div id="hinweis">Karte antippen, dann auf eine Bahn tippen</div>
+  </div>
+  </div>
+</div>
+<div id="overlay"><div class="box" id="overlayBox"></div></div>
+
+<script>
+// =====================================================================
+// EINSTELLUNGEN – Namen, Farben und Werte hier anpassen
+// =====================================================================
+const CLUBS = {
+  heim: { verein: 'FC Bierbrücke 05',   kneipe: 'Zum Goldenen Pfosten', farbe: '#1f6fd1', farbe2: '#ffffff' },
+  gast: { verein: 'SV Abseits Kickers', kneipe: 'Kneipe Abseitsfalle',  farbe: '#d3302f', farbe2: '#ffd23f' },
+};
+const SPIELZEIT = 180;          // Sekunden
+const BIER_MAX = 10;
+const BIER_TAKT = 1.4;          // Sekunden pro Bier (Happy Hour: doppelt so schnell)
+const KNEIPE_LP = 2000;
+const WIRT = { reichweite: 170, schaden: 14, takt: 1.0 };
+
+// Schwierigkeitsstufen des Computergegners
+//   denken = Sekunden zwischen zwei Überlegungen, sparen = Wahrscheinlichkeit, eine Runde auszusetzen,
+//   bier = Bier-Tempo des Gegners (1 = wie du), zufall = Anteil zufällig gewählter Bahnen,
+//   teuer = Anteil, in dem er die teuerste spielbare Karte nimmt
+const STUFEN = {
+  leicht: { name: 'Leicht', denken: [1.8, 2.8], sparen: 0.55, bier: 0.8,  zufall: 0.6,  teuer: 0 },
+  normal: { name: 'Normal', denken: [0.7, 1.3], sparen: 0.38, bier: 0.92, zufall: 0.2,  teuer: 0 },
+  schwer: { name: 'Schwer', denken: [0.4, 0.8], sparen: 0.15, bier: 1.08, zufall: 0,    teuer: 0.4 },
+};
+let stufe = 'normal';
+try { const g = localStorage.getItem('kneipenduell-stufe'); if (STUFEN[g]) stufe = g; } catch (e) {}
+
+// Eigenes Deck: genau DECK_GROESSE Karten aus allen verfügbaren
+const DECK_GROESSE = 8;
+const STANDARD_DECK = ['fan', 'raufbold', 'frauen', 'oma', 'ultras', 'polizist', 'fussball', 'dusche'];
+let meinDeck = STANDARD_DECK.slice();
+try {
+  const g = JSON.parse(localStorage.getItem('kneipenduell-deck') || 'null');
+  if (Array.isArray(g) && g.length === DECK_GROESSE && g.every(t => DECK.includes(t))) meinDeck = g;
+} catch (e) {}
+function deckSpeichern() { try { localStorage.setItem('kneipenduell-deck', JSON.stringify(meinDeck)); } catch (e) {} }
+
+// Deck des Computergegners: zufällig, aber ausgewogen (6 Figuren + 2 Zauber)
+function kiDeck() {
+  const figuren = mischen(DECK.filter(t => !FIGUREN[t].zauber)), zauber = mischen(DECK.filter(t => FIGUREN[t].zauber));
+  return figuren.slice(0, 6).concat(zauber.slice(0, 2));
+}
+
+// lp = Lebenspunkte, tempo = Pixel/s, reichweite in Pixel, takt = Sekunden zwischen Angriffen
+const FIGUREN = {
+  fan:      { name: 'Angetrunkener Fan', kosten: 2, lp: 70,  tempo: 42, schaden: 9,  reichweite: 26, takt: 0.8, anzahl: 1, torkeln: true },
+  raufbold: { name: 'Raufbold',          kosten: 4, lp: 300, tempo: 30, schaden: 24, reichweite: 28, takt: 1.1, anzahl: 1 },
+  frauen:   { name: 'Kreischende Frauen',kosten: 3, lp: 80,  tempo: 36, schaden: 11, reichweite: 95, takt: 1.4, anzahl: 2, flaeche: 55, schrei: true },
+  oma:      { name: 'Alte Dame',         kosten: 3, lp: 150, tempo: 22, schaden: 42, reichweite: 26, takt: 1.6, anzahl: 1 },
+  ultras:   { name: 'Ultra-Fans',        kosten: 5, lp: 95,  tempo: 56, schaden: 14, reichweite: 26, takt: 0.9, anzahl: 3 },
+  manager:  { name: 'Vereins-Manager',   kosten: 4, lp: 160, tempo: 32, schaden: 6,  reichweite: 26, takt: 1.2, anzahl: 1, aura: 100 },
+  polizist: { name: 'Polizist',          kosten: 3, lp: 220, tempo: 34, schaden: 16, reichweite: 28, takt: 1.0, anzahl: 1 },
+  hundert:  { name: 'Polizei-Einsatz',   kosten: 7, alleBahnen: 'polizist', proBahn: 2 },
+  schiri:   { name: 'Schiedsrichter',    kosten: 4, lp: 140, tempo: 30, schaden: 5,  reichweite: 26, takt: 1.0, anzahl: 1, pfiff: { radius: 85, dauer: 1.6, takt: 4 } },
+  wurst:    { name: 'Würstchen-Mann',    kosten: 3, lp: 130, tempo: 30, schaden: 4,  reichweite: 26, takt: 1.2, anzahl: 1, heilt: { radius: 95, proSek: 14 } },
+  flitzer:  { name: 'Flitzer',           kosten: 3, lp: 55,  tempo: 100,schaden: 0,  reichweite: 10, takt: 1.0, anzahl: 1, flitzt: 170 },
+  torwart:  { name: 'Altherren-Torwart', kosten: 5, lp: 650, tempo: 16, schaden: 10, reichweite: 30, takt: 1.2, anzahl: 1 },
+  trainer:  { name: 'Cheftrainer',       kosten: 6, lp: 240, tempo: 24, schaden: 8,  reichweite: 28, takt: 1.2, anzahl: 1, einwechseln: { pause: 1.3, lp: 0.6 } },
+  tuersteher:{ name: 'Türsteher',        kosten: 5, lp: 520, tempo: 26, schaden: 20, reichweite: 28, takt: 1.3, anzahl: 1, rueckstoss: 40 },
+  kegel:    { name: 'Kegelclub',         kosten: 4, lp: 45,  tempo: 46, schaden: 7,  reichweite: 22, takt: 0.7, anzahl: 5, klein: true },
+  rentner:  { name: 'Rentner mit Dackel',kosten: 3, gruppe: [['opa', 1], ['dackel', 1]] },
+  // nur als Teil einer Karte (nicht im Deck)
+  opa:      { name: 'Rentner',           lp: 130, tempo: 20, schaden: 18, reichweite: 26, takt: 1.3, anzahl: 1 },
+  dackel:   { name: 'Dackel',            lp: 45,  tempo: 82, schaden: 9,  reichweite: 18, takt: 0.5, anzahl: 1 },
+  dusche:   { name: 'Bierdusche',        kosten: 3, zauber: 'dusche', ziel: true, radius: 75, schaden: 70, langsam: 2.5 },
+  gesang:   { name: 'Fangesang',         kosten: 4, zauber: 'gesang', dauer: 7, bonus: 1.5 },
+  // --- weitere Zauber ---
+  rutsche:  { name: 'Bierrutsche',       kosten: 4, zauber: 'rutsche', ziel: true, radius: 80, weite: 220, schaden: 15 },
+  fussball: { name: 'Fußball werfen',    kosten: 2, zauber: 'fussball', ziel: true, radius: 50, schaden: 110, flug: 0.6 },
+  pyro:     { name: 'Pyro schmeißen',    kosten: 8, zauber: 'pyro', ziel: true, radius: 75, flug: 0.9, kneipe: 250 },
+  rote:     { name: 'Rote Karte',        kosten: 4, zauber: 'rote', ziel: true, radius: 60 },
+  runde:    { name: 'Lokalrunde',        kosten: 4, zauber: 'runde', heilung: 70, theke: 150 },
+  sperr:    { name: 'Sperrstunde',       kosten: 6, zauber: 'sperr', dauer: 3 },
+};
+const DECK = ['fan','raufbold','frauen','oma','ultras','manager','polizist','hundert','schiri','wurst','flitzer','torwart',
+              'trainer','tuersteher','kegel','rentner',
+              'dusche','gesang','rutsche','fussball','pyro','rote','runde','sperr'];
+const BESCHREIBUNG = {
+  fan:'billig, torkelt', raufbold:'hält viel aus', frauen:'Schrei trifft mehrere', oma:'Handtasche haut rein',
+  ultras:'schnell, im Rudel', manager:'feuert Leute in der Nähe an', polizist:'robust', hundert:'je 2 Polizisten pro Bahn',
+  schiri:'Pfiff: Gegner erstarren kurz', wurst:'heilt eigene Leute', flitzer:'rennt an allen vorbei zur Theke',
+  torwart:'langsame, riesige Mauer', dusche:'überall: Schaden + bremst', gesang:'alle eigenen 7 s stärker',
+  trainer:'holt Gefallene auf seiner Bahn zurück aufs Feld, solange er lebt', tuersteher:'schubst Gegner zurück',
+  kegel:'5 kleine, flinke Kerle', rentner:'langsamer Opa + flinker Dackel',
+  rutsche:'Gegner rutschen zurück Richtung eigene Kneipe', fussball:'kleine Bombe', pyro:'riesiger Einschlag: Gegner sofort weg, trifft auch die Theke',
+  rote:'stärkster Gegner an der Stelle fliegt vom Platz', runde:'heilt alle eigenen Leute und die Theke', sperr:'alle Gegner 3 s eingefroren',
+};
+
+// =====================================================================
+// Sound: alle Geräusche werden live erzeugt (Web Audio, keine Dateien)
+// =====================================================================
+const Ton = {
+  ctx: null, master: null, an: true, letzte: {}, zaehler: {}, stadion: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = this.an ? 0.8 : 0; this.master.connect(this.ctx.destination);
+    // Rauschpuffer für Treffer, Explosionen, Publikum
+    const len = this.ctx.sampleRate * 2, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.rauschen = buf;
+  },
+  setzeAn(an) { this.an = an; if (this.master) this.master.gain.setTargetAtTime(an ? 0.8 : 0, this.ctx.currentTime, 0.05); try { localStorage.setItem('kneipenduell-ton', an ? '1' : '0'); } catch (e) {} },
+  // gleiches Geräusch nicht öfter als alle `abstand` Sekunden (sonst Lärmbrei bei vielen Treffern)
+  darf(name, abstand) {
+    if (!this.ctx || !this.an) return false;
+    const t = performance.now() / 1000, l = this.letzte[name];
+    if (l !== undefined && t - l < abstand) return false;
+    this.letzte[name] = t; this.zaehler[name] = (this.zaehler[name] || 0) + 1; return true;
+  },
+  ton(freq, dauer, typ = 'sine', vol = 0.2, ziel = null, start = 0) {
+    const c = this.ctx, t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = typ; o.frequency.setValueAtTime(freq, t); if (ziel) o.frequency.exponentialRampToValueAtTime(ziel, t + dauer);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dauer + 0.05);
+    return o;
+  },
+  rausch(dauer, filter = 'lowpass', freq = 1000, vol = 0.2, start = 0, freqZiel = null, q = 1) {
+    const c = this.ctx, t = c.currentTime + start, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.rauschen; f.type = filter; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    if (freqZiel) f.frequency.exponentialRampToValueAtTime(freqZiel, t + dauer);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, Math.random()); s.stop(t + dauer + 0.05);
+  },
+  pfeife(dauer, start = 0) {
+    const c = this.ctx, o = this.ton(2650, dauer, 'sine', 0.09, null, start), lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 28; lg.gain.value = 140; lfo.connect(lg); lg.connect(o.frequency);
+    lfo.start(c.currentTime + start); lfo.stop(c.currentTime + start + dauer + 0.05);
+  },
+  spiele(name) {
+    if (!this.ctx || !this.an) return;
+    switch (name) {
+      case 'karte':     if (this.darf(name, 0.05)) { this.ton(520, 0.09, 'square', 0.07, 780); } break;
+      case 'treffer':   if (this.darf(name, 0.07)) { this.rausch(0.07, 'lowpass', 900, 0.22); this.ton(140, 0.09, 'sine', 0.18, 60); } break;
+      case 'theke':     if (this.darf(name, 0.12)) { this.ton(90, 0.15, 'triangle', 0.25, 50); this.rausch(0.1, 'lowpass', 500, 0.18); } break;
+      case 'wurf':      if (this.darf(name, 0.15)) { this.rausch(0.22, 'bandpass', 400, 0.08, 0, 1600, 2); } break;
+      case 'spritzer':  if (this.darf(name, 0.1))  { this.rausch(0.16, 'highpass', 2500, 0.1); this.ton(1800, 0.06, 'triangle', 0.05, 2600); } break;
+      case 'schrei':    if (this.darf(name, 0.25)) { const o = this.ton(950, 0.32, 'sawtooth', 0.035, 1250); this.rausch(0.3, 'highpass', 3000, 0.04); } break;
+      case 'pfiff':     if (this.darf(name, 0.5))  { this.pfeife(0.18); this.pfeife(0.3, 0.24); } break;
+      case 'umfallen':  if (this.darf(name, 0.12)) { this.ton(320, 0.28, 'triangle', 0.09, 70); } break;
+      case 'kick':      if (this.darf(name, 0.1))  { this.ton(200, 0.1, 'sine', 0.3, 70); this.rausch(0.05, 'lowpass', 1200, 0.15); } break;
+      case 'knall':     if (this.darf(name, 0.1))  { this.rausch(0.4, 'lowpass', 900, 0.35, 0, 200); this.ton(110, 0.3, 'sine', 0.3, 40); } break;
+      case 'boom':      if (this.darf(name, 0.2))  { this.rausch(1.3, 'lowpass', 600, 0.6, 0, 80); this.ton(70, 0.9, 'sine', 0.5, 25);
+                          for (let i = 0; i < 8; i++) this.rausch(0.04, 'highpass', 3000, 0.12, 0.25 + Math.random() * 0.8); } break;
+      case 'zischen':   if (this.darf(name, 0.3))  { this.rausch(0.8, 'highpass', 1800, 0.06, 0, 5000); } break;
+      case 'rutsche':   if (this.darf(name, 0.3))  { this.ton(760, 0.6, 'sine', 0.12, 140); this.rausch(0.5, 'bandpass', 900, 0.06, 0, 300, 3); } break;
+      case 'rote':      if (this.darf(name, 0.3))  { this.pfeife(0.75); } break;
+      case 'runde':     if (this.darf(name, 0.3))  { [2400, 3100, 2700].forEach((f, i) => this.ton(f, 0.35, 'triangle', 0.07, null, i * 0.07)); } break;
+      case 'sperr':     if (this.darf(name, 0.5))  { [440, 880, 1320].forEach((f, i) => this.ton(f, 1.6, 'sine', 0.12 / (i + 1))); this.ton(440, 1.6, 'sine', 0.08, null, 0.5); } break;
+      case 'einwechsel':if (this.darf(name, 0.2))  { this.ton(660, 0.12, 'square', 0.06); this.ton(880, 0.16, 'square', 0.06, null, 0.13); } break;
+      case 'gesang':    if (this.darf(name, 0.5))  { [392, 523, 392, 523, 587, 523, 494, 440].forEach((f, i) => { this.ton(f, 0.2, 'triangle', 0.09, null, i * 0.19); this.ton(f / 2, 0.2, 'sawtooth', 0.025, null, i * 0.19); }); } break;
+      case 'jubel':     if (this.darf(name, 0.4))  { this.rausch(1.2, 'bandpass', 900, 0.22, 0, 1400, 0.8); } break;
+      case 'happyhour': if (this.darf(name, 2))    { this.ton(1320, 0.4, 'sine', 0.12); this.ton(1760, 0.6, 'sine', 0.12, null, 0.18); } break;
+      case 'anpfiff':   if (this.darf(name, 1))    { this.pfeife(0.55); this.rausch(1.5, 'bandpass', 800, 0.15, 0.3, 1200, 0.8); } break;
+      case 'sieg':      if (this.darf(name, 1))    { [523, 659, 784, 1047].forEach((f, i) => this.ton(f, i === 3 ? 0.7 : 0.18, 'square', 0.08, null, i * 0.16)); this.rausch(2, 'bandpass', 900, 0.25, 0.5, 1400, 0.8); } break;
+      case 'niederlage':if (this.darf(name, 1))    { [392, 349, 330, 262].forEach((f, i) => this.ton(f, 0.4, 'sawtooth', 0.05, null, i * 0.3)); } break;
+    }
+  },
+  // leises Stadion-/Kneipengemurmel im Hintergrund
+  stadionStart() {
+    if (!this.ctx || this.stadion) return;
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    s.buffer = this.rauschen; s.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = 0.7;
+    g.gain.value = 0.035; lfo.frequency.value = 0.13; lg.gain.value = 0.015; lfo.connect(lg); lg.connect(g.gain);
+    s.connect(f); f.connect(g); g.connect(this.master); s.start(); lfo.start();
+    this.stadion = { s, lfo, g };
+  },
+  stadionStop() { if (!this.stadion) return; const { s, lfo, g } = this.stadion; g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); s.stop(this.ctx.currentTime + 1.5); lfo.stop(this.ctx.currentTime + 1.5); this.stadion = null; },
+};
+try { if (localStorage.getItem('kneipenduell-ton') === '0') Ton.an = false; } catch (e) {}
+// Browser erlauben Ton erst nach einer Berührung/einem Klick
+window.addEventListener('pointerdown', () => Ton.init(), { capture: true });
+
+// =====================================================================
+// Grafik: alle Figuren werden gezeichnet (keine Bilder, keine Emojis)
+// =====================================================================
+const HAUT = ['#f2c9a0', '#e0ac7e', '#c68b5e', '#8d5a3b', '#f5d5b8'];
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function kreis(c, x, y, r, f) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); if (f) { c.fillStyle = f; c.fill(); } }
+function linie(c, x1, y1, x2, y2, w, f) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+const UMRISS = '#1b120c';
+
+// Kopf mit Gesicht; stimmung: 'normal' | 'boese' | 'schrei' | 'betrunken' | 'froh'
+function kopf(c, x, y, r, haut, stimmung) {
+  kreis(c, x, y, r + 1.2, UMRISS); kreis(c, x, y, r, haut);
+  c.fillStyle = UMRISS;
+  if (stimmung === 'betrunken') { linie(c, x - 4, y - 1, x - 1.5, y - 1, 1.4, UMRISS); linie(c, x + 1.5, y - 1, x + 4, y - 1, 1.4, UMRISS); kreis(c, x - 4.5, y + 2.5, 1.8, '#e8706088'); kreis(c, x + 4.5, y + 2.5, 1.8, '#e8706088'); kreis(c, x, y + 1.5, 1.6, '#e05a4a'); }
+  else { kreis(c, x - 2.8, y - 1, 1.2, UMRISS); kreis(c, x + 2.8, y - 1, 1.2, UMRISS); }
+  if (stimmung === 'boese') { linie(c, x - 4.5, y - 4, x - 1.3, y - 2.6, 1.3, UMRISS); linie(c, x + 4.5, y - 4, x + 1.3, y - 2.6, 1.3, UMRISS); linie(c, x - 2, y + 3.6, x + 2, y + 3.6, 1.2, UMRISS); }
+  else if (stimmung === 'schrei') { c.beginPath(); c.ellipse(x, y + 3.6, 2.2, 2.8, 0, 0, Math.PI * 2); c.fillStyle = '#5a1010'; c.fill(); }
+  else { c.beginPath(); c.arc(x, y + 2.2, 2.4, 0.15 * Math.PI, 0.85 * Math.PI); c.strokeStyle = UMRISS; c.lineWidth = 1.1; c.stroke(); }
+}
+// Rumpf mit Umriss
+function rumpf(c, x, y, w, h, farbe, r = 4) { rr(c, x - w / 2 - 1.2, y - 1.2, w + 2.4, h + 2.4, r + 1); c.fillStyle = UMRISS; c.fill(); rr(c, x - w / 2, y, w, h, r); c.fillStyle = farbe; c.fill(); }
+function beine(c, phase, farbe, schuh = '#2b1d14', breit = 4) {
+  const s = Math.sin(phase) * 2.6;
+  linie(c, -3, -9, -3 + s * 0.4, -1 - Math.max(0, s), breit + 2, UMRISS); linie(c, 3, -9, 3 - s * 0.4, -1 - Math.max(0, -s), breit + 2, UMRISS);
+  linie(c, -3, -9, -3 + s * 0.4, -1 - Math.max(0, s), breit, farbe); linie(c, 3, -9, 3 - s * 0.4, -1 - Math.max(0, -s), breit, farbe);
+  kreis(c, -3 + s * 0.4, -1 - Math.max(0, s), 2.4, schuh); kreis(c, 3 - s * 0.4, -1 - Math.max(0, -s), 2.4, schuh);
+}
+function arm(c, x1, y1, x2, y2, farbe, haut, dick = 3.6) { linie(c, x1, y1, x2, y2, dick + 2, UMRISS); linie(c, x1, y1, x2, y2, dick, farbe); kreis(c, x2, y2, dick * 0.7 + 0.6, UMRISS); kreis(c, x2, y2, dick * 0.7, haut); }
+function bierkrug(c, x, y, s = 1) {
+  rr(c, x - 3.4 * s, y - 4.5 * s, 6.8 * s, 9 * s, 1.5 * s); c.fillStyle = UMRISS; c.fill();
+  rr(c, x - 2.6 * s, y - 3.7 * s, 5.2 * s, 7.6 * s, 1 * s); c.fillStyle = '#f2b43a'; c.fill();
+  c.fillStyle = '#fffbea'; rr(c, x - 3 * s, y - 5.6 * s, 6 * s, 2.6 * s, 1.3 * s); c.fill();
+  c.strokeStyle = UMRISS; c.lineWidth = 1.3 * s; c.beginPath(); c.arc(x + 3.6 * s, y, 2.2 * s, -1.3, 1.3); c.stroke();
+}
+function schal(c, y, f1, f2, w = 14) { rr(c, -w / 2, y - 1.5, w, 4, 2); c.fillStyle = UMRISS; c.fill(); for (let i = 0; i < 5; i++) { c.fillStyle = i % 2 ? f2 : f1; c.fillRect(-w / 2 + 1 + i * (w - 2) / 5, y - 0.6, (w - 2) / 5, 2.4); } }
+function fussball(c, x, y, r) {
+  kreis(c, x, y, r + 1.2, UMRISS); kreis(c, x, y, r, '#ffffff');
+  c.fillStyle = UMRISS;
+  const fuenfeck = (cx, cy, s) => { c.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; c.lineTo(cx + Math.cos(a) * s, cy + Math.sin(a) * s); } c.closePath(); c.fill(); };
+  fuenfeck(x, y, r * 0.38);
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; fuenfeck(x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85, r * 0.22); }
+}
+function fackel(c, x, y, s, t = 0) {   // Pyro-Fackel mit Flamme
+  c.save(); c.translate(x, y); c.scale(s, s);
+  rr(c, -2.4, -2, 4.8, 16, 1.5); c.fillStyle = UMRISS; c.fill(); rr(c, -1.6, -1.2, 3.2, 14.4, 1); c.fillStyle = '#c62828'; c.fill();
+  c.fillStyle = '#fff'; c.fillRect(-1.6, 4, 3.2, 2);
+  const fl = 1 + Math.sin(t * 30) * 0.15;
+  c.fillStyle = '#ff7a1a'; c.beginPath(); c.ellipse(0, -6 * fl, 4.5, 7 * fl, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffd23f'; c.beginPath(); c.ellipse(0, -4.5 * fl, 2.6, 4.4 * fl, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(0, -3, 1.2, 2, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function roteKarte(c, x, y, s) { c.save(); c.translate(x, y); c.rotate(0.15); rr(c, -6 * s, -8 * s, 12 * s, 16 * s, 2 * s); c.fillStyle = UMRISS; c.fill(); rr(c, -5 * s, -7 * s, 10 * s, 14 * s, 1.5 * s); c.fillStyle = '#e02626'; c.fill(); c.restore(); }
+function uhr(c, x, y, r) {
+  kreis(c, x, y, r + 1.5, UMRISS); kreis(c, x, y, r, '#f6ecd8');
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; linie(c, x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8, x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92, 1, UMRISS); }
+  linie(c, x, y, x, y - r * 0.7, 2, UMRISS); linie(c, x, y, x + r * 0.5, y + r * 0.1, 2, UMRISS); kreis(c, x, y, 1.6, '#c62828');
+}
+function flugPunkt(z) {   // Parabel vom Start zum Ziel
+  const p = Math.min(1, z.t / z.dauer), hub = Math.sin(p * Math.PI) * 110;
+  // Bogen nach "oben" auf dem Bildschirm: im Querformat entspricht das der Welt-x-Richtung
+  return { x: z.x0 + (z.x1 - z.x0) * p - (QUER ? hub : 0), y: z.y0 + (z.y1 - z.y0) * p - (QUER ? 0 : hub), p };
+}
+function note(c, x, y, f) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, 2.6, 2, -0.4, 0, Math.PI * 2); c.fill(); linie(c, x + 2.2, y - 0.5, x + 2.2, y - 9, 1.3, f); linie(c, x + 2.2, y - 9, x + 5.5, y - 7, 1.3, f); }
+
+// zeichnet eine Figur mit den Füßen bei (0,0); Höhe ca. 40 px
+function zeichneFigur(c, typ, team, phase, opt = {}) {
+  const tf = team.farbe, tf2 = team.farbe2;
+  const haut = HAUT[(opt.id || 0) % HAUT.length];
+  const angriff = opt.angriff || 0;              // 0..1, kurz nach einem Schlag
+  const sw = Math.sin(phase);
+  switch (typ) {
+    case 'fan': {
+      beine(c, phase, '#3c4a6b');
+      rumpf(c, 0, -22, 13, 14, tf);
+      c.fillStyle = tf2; c.fillRect(-1, -21.5, 2, 13);
+      arm(c, -5, -19, -9, -12 + sw, tf, haut);
+      arm(c, 5, -19, 9, -26 - angriff * 3, tf, haut);
+      bierkrug(c, 10.5, -28 - angriff * 3, 0.9);
+      schal(c, -22, tf, tf2);
+      kopf(c, 0, -29, 7, haut, 'betrunken');
+      c.fillStyle = tf; c.beginPath(); c.arc(0, -31, 7.4, Math.PI, 0); c.fill();   // Mütze
+      kreis(c, 0, -38.5, 2.2, tf2);
+      break;
+    }
+    case 'raufbold': {
+      beine(c, phase, '#2f2f35', '#111', 5);
+      rumpf(c, 0, -24, 20, 16, '#4a4a52', 6);
+      c.fillStyle = tf; c.fillRect(-10, -14, 20, 3);                    // Gürtel in Vereinsfarbe
+      arm(c, -9, -21, -14 - angriff * 2, -13 + sw, haut, haut, 5.5);
+      arm(c, 9, -21, 14 + angriff * 4, -14 - sw - angriff * 4, haut, haut, 5.5);
+      kopf(c, 0, -31, 7.5, haut, 'boese');
+      c.fillStyle = '#0003'; c.beginPath(); c.arc(0, -29, 6, 0.1 * Math.PI, 0.9 * Math.PI); c.fill();   // Bartschatten
+      c.fillStyle = tf; c.fillRect(-7.5, -36, 15, 2.6);                  // Stirnband
+      break;
+    }
+    case 'frauen': {
+      beine(c, phase, haut, '#a02050', 3.2);
+      c.beginPath(); c.moveTo(-8, -9); c.lineTo(8, -9); c.lineTo(5, -23); c.lineTo(-5, -23); c.closePath();
+      c.fillStyle = UMRISS; c.fill(); c.lineWidth = 2; c.strokeStyle = UMRISS; c.stroke();
+      c.beginPath(); c.moveTo(-7, -10); c.lineTo(7, -10); c.lineTo(4.4, -22.4); c.lineTo(-4.4, -22.4); c.closePath(); c.fillStyle = tf; c.fill();
+      c.fillStyle = tf2; c.fillRect(-4.5, -18, 9, 2);
+      arm(c, -4, -20, -9, -27 - angriff * 2, haut, haut, 3);
+      arm(c, 4, -20, 9, -27 - angriff * 2, haut, haut, 3);
+      const haar = (opt.id || 0) % 2 ? '#e8c35a' : '#6b3b1e';
+      c.fillStyle = UMRISS; c.beginPath(); c.ellipse(0, -28, 9, 10, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = haar; c.beginPath(); c.ellipse(0, -28, 8, 9.2, 0, 0, Math.PI * 2); c.fill();
+      kopf(c, 0, -29, 6.5, haut, 'schrei');
+      c.fillStyle = haar; c.beginPath(); c.arc(0, -31, 6.8, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+      break;
+    }
+    case 'oma': {
+      c.save(); c.rotate(-0.06);
+      beine(c, phase * 0.7, '#8a7f8c', '#3b2a2a', 3.4);
+      rumpf(c, 0, -22, 14, 14, '#8a4f9e', 5);
+      schal(c, -21, tf, tf2, 12);
+      arm(c, 5, -19, 10 + angriff * 4, -13 - angriff * 6, '#8a4f9e', haut);
+      rr(c, 8 + angriff * 4, -12 - angriff * 6, 8, 7, 2); c.fillStyle = UMRISS; c.fill();      // Handtasche
+      rr(c, 8.8 + angriff * 4, -11.2 - angriff * 6, 6.4, 5.4, 1.5); c.fillStyle = '#7a4a22'; c.fill();
+      arm(c, -5, -19, -8, -11, '#8a4f9e', haut);
+      linie(c, -8, -11, -8, -1, 1.6, '#5a3a20');                                                 // Gehstock
+      kopf(c, 0, -29, 7, haut, 'froh');
+      c.fillStyle = '#d8d8de'; c.beginPath(); c.arc(0, -31, 7.3, Math.PI, 0); c.fill(); kreis(c, 0, -38, 3.6, '#d8d8de');
+      c.strokeStyle = UMRISS; c.lineWidth = 1; kreis(c, -2.8, -29.5, 2.2); c.stroke(); kreis(c, 2.8, -29.5, 2.2); c.stroke();
+      c.restore();
+      break;
+    }
+    case 'ultras': {
+      beine(c, phase, '#1d1d22', '#111');
+      rumpf(c, 0, -23, 14, 15, '#1f1f26', 5);
+      arm(c, -5, -20, -11, -33 - sw * 2, '#1f1f26', haut);
+      arm(c, 5, -20, 11, -33 + sw * 2, '#1f1f26', haut);
+      // hochgehaltener Schal
+      c.save(); c.translate(0, -35 + Math.sin(phase * 1.5) * 1.5);
+      rr(c, -12, -2.5, 24, 5, 2); c.fillStyle = UMRISS; c.fill();
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? tf2 : tf; c.fillRect(-11 + i * 22 / 6, -1.5, 22 / 6, 3); }
+      c.restore();
+      kopf(c, 0, -28, 7, haut, 'boese');
+      c.fillStyle = '#1f1f26'; c.beginPath(); c.arc(0, -28, 7.6, Math.PI * 0.95, Math.PI * 2.05); c.fill();   // Kapuze
+      c.fillStyle = tf; rr(c, -6, -27, 12, 5, 2); c.fill();                                                   // Tuch vor dem Mund
+      break;
+    }
+    case 'manager': {
+      beine(c, phase, '#1e2433', '#0d0d0d');
+      rumpf(c, 0, -23, 14, 15, '#232b3d', 4);
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-3, -22.5); c.lineTo(3, -22.5); c.lineTo(0, -16); c.closePath(); c.fill();
+      c.fillStyle = tf; c.beginPath(); c.moveTo(-1.2, -21); c.lineTo(1.2, -21); c.lineTo(1.6, -13); c.lineTo(0, -11.5); c.lineTo(-1.6, -13); c.closePath(); c.fill();
+      arm(c, -5, -20, -9, -12 + sw, '#232b3d', haut);
+      arm(c, 5, -20, 10, -25 - angriff * 2, '#232b3d', haut);
+      rr(c, 9, -31, 4, 6.5, 1); c.fillStyle = '#111'; c.fill();                                              // Handy
+      kopf(c, 0, -30, 7, haut, 'froh');
+      c.fillStyle = '#2a1a10'; c.beginPath(); c.arc(0, -32, 7.3, Math.PI * 1.02, Math.PI * 1.98); c.fill();
+      break;
+    }
+    case 'polizist': {
+      beine(c, phase, '#1b2a4a', '#0d0d0d');
+      rumpf(c, 0, -23, 15, 15, '#2a4475', 4);
+      kreis(c, -3.5, -19, 1.5, '#f0c43a');
+      arm(c, -5, -20, -10, -12, '#2a4475', haut);
+      // Schild
+      rr(c, 5, -25, 10, 16, 2); c.fillStyle = UMRISS; c.fill(); rr(c, 6, -24, 8, 14, 1.5); c.fillStyle = '#b8d4ee99'; c.fill();
+      kopf(c, 0, -30, 7, haut, 'normal');
+      c.fillStyle = '#1b2a4a'; rr(c, -8, -38, 16, 5.5, 2); c.fill(); c.fillRect(-9.5, -33.5, 19, 2);           // Mütze
+      kreis(c, 0, -35.5, 1.4, '#f0c43a');
+      c.fillStyle = tf; c.fillRect(-7.5, -11, 15, 2);                                                        // Teamband
+      break;
+    }
+    case 'schiri': {
+      beine(c, phase, '#111', '#111');
+      rumpf(c, 0, -23, 14, 15, '#151515', 4);
+      c.fillStyle = '#ddd'; c.fillRect(-7, -23, 14, 2.4);
+      arm(c, -5, -20, -9, -12 + sw, '#151515', haut);
+      const karte = Math.sin(phase * 0.5) > 0.6 || angriff > 0;
+      arm(c, 5, -20, 10, karte ? -33 : -13, '#151515', haut);
+      if (karte) { rr(c, 8, -42, 6, 8, 1); c.fillStyle = UMRISS; c.fill(); rr(c, 8.7, -41.3, 4.6, 6.6, 0.8); c.fillStyle = '#f2d23a'; c.fill(); }
+      kopf(c, 0, -30, 7, haut, 'normal');
+      c.fillStyle = '#3a2410'; c.beginPath(); c.arc(0, -32, 7.3, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+      kreis(c, 3.5, -27.5, 1.6, '#c9c9c9');                                                                    // Pfeife
+      c.fillStyle = tf; c.fillRect(-7, -11, 14, 2);
+      break;
+    }
+    case 'wurst': {
+      beine(c, phase, '#4a4a4a');
+      rumpf(c, 0, -23, 15, 15, tf, 4);
+      c.fillStyle = '#f6f6f2'; rr(c, -6.5, -21, 13, 12, 2); c.fill();                                      // Schürze
+      // Bauchladen mit Würstchen
+      rr(c, -11, -17, 22, 5, 1.5); c.fillStyle = UMRISS; c.fill(); rr(c, -10.3, -16.3, 20.6, 3.6, 1); c.fillStyle = '#a8743f'; c.fill();
+      for (let i = 0; i < 3; i++) { c.fillStyle = '#c0521f'; rr(c, -8 + i * 6, -19, 4.6, 2.4, 1.2); c.fill(); }
+      arm(c, -6, -20, -11, -15, tf, haut); arm(c, 6, -20, 11, -15, tf, haut);
+      kopf(c, 0, -29, 7, haut, 'froh');
+      c.fillStyle = '#f6f6f2'; rr(c, -6.5, -40, 13, 6, 2); c.fill(); c.fillStyle = UMRISS; c.fillRect(-6.5, -34.5, 13, 1);  // Papiermütze
+      break;
+    }
+    case 'flitzer': {
+      // Tempolinien
+      c.globalAlpha = 0.5; for (let i = 0; i < 3; i++) linie(c, -12 - i * 3, -10 - i * 7, -20 - i * 3, -10 - i * 7, 1.5, '#fff'); c.globalAlpha = 1;
+      beine(c, phase * 1.6, haut, '#eee', 3.6);
+      rumpf(c, 0, -22, 12, 13, haut, 5);
+      c.fillStyle = tf; rr(c, -6.5, -12, 13, 4.5, 1.5); c.fill();                                          // Shorts in Vereinsfarbe
+      arm(c, -5, -20, -10, -32 + sw * 3, haut, haut, 3.2);
+      arm(c, 5, -20, 10, -32 - sw * 3, haut, haut, 3.2);
+      kopf(c, 0, -28, 7, haut, 'schrei');
+      c.fillStyle = tf2; c.fillRect(-3, -22, 6, 2);                                                        // aufgemalter Streifen
+      break;
+    }
+    case 'torwart': {
+      beine(c, phase * 0.6, '#222', '#111', 5);
+      rumpf(c, 0, -25, 22, 17, '#b6e33a', 7);
+      c.fillStyle = tf; c.fillRect(-11, -25, 4, 17); c.fillRect(7, -25, 4, 17);
+      c.fillStyle = UMRISS; c.font = '900 9px sans-serif'; c.textAlign = 'center'; c.fillText('1', 0, -14);
+      arm(c, -10, -21, -16, -28 + sw, '#b6e33a', '#fff', 5);
+      arm(c, 10, -21, 16, -28 - sw, '#b6e33a', '#fff', 5);
+      kreis(c, -16, -28 + sw, 4.6, UMRISS); kreis(c, -16, -28 + sw, 3.8, '#fff');
+      kreis(c, 16, -28 - sw, 4.6, UMRISS); kreis(c, 16, -28 - sw, 3.8, '#fff');
+      kopf(c, 0, -33, 7.5, haut, 'normal');
+      c.fillStyle = tf; c.beginPath(); c.arc(0, -35, 7.8, Math.PI, 0); c.fill(); c.fillRect(0, -36, 10, 2.2);  // Kappe
+      break;
+    }
+    case 'trainer': {
+      beine(c, phase * 0.8, tf, '#eee');
+      linie(c, -3, -9, -3, -3, 1, tf2); linie(c, 3, -9, 3, -3, 1, tf2);                                    // Hosenstreifen
+      rumpf(c, 0, -23, 15, 15, tf, 4);
+      c.fillStyle = tf2; c.fillRect(-7.5, -23, 1.6, 15); c.fillRect(5.9, -23, 1.6, 15);                    // Trainingsanzug-Streifen
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-3, -22.5); c.lineTo(3, -22.5); c.lineTo(0, -18); c.closePath(); c.fill();
+      arm(c, 5, -20, 10 + angriff * 2, -26 - angriff * 6, tf, haut);                                         // zeigender Arm beim Einwechseln
+      arm(c, -5, -20, -9, -15, tf, haut);
+      rr(c, -14, -21, 8, 11, 1.5); c.fillStyle = UMRISS; c.fill(); rr(c, -13.3, -20.3, 6.6, 9.6, 1); c.fillStyle = '#e8e2d0'; c.fill();   // Klemmbrett
+      linie(c, -12, -17, -8, -17, 0.8, '#555'); linie(c, -12, -14.5, -8, -14.5, 0.8, '#555');
+      kopf(c, 0, -30, 7, haut, 'boese');
+      c.fillStyle = tf; c.beginPath(); c.arc(0, -32, 7.6, Math.PI, 0); c.fill(); c.fillRect(0, -33, 11, 2.4);   // Kappe
+      c.fillStyle = tf2; c.font = '900 5px sans-serif'; c.textAlign = 'center'; c.fillText('T', 0, -34);
+      break;
+    }
+    case 'tuersteher': {
+      beine(c, phase * 0.8, '#151515', '#0a0a0a', 5.5);
+      rumpf(c, 0, -26, 24, 18, '#141414', 7);
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-3, -25.5); c.lineTo(3, -25.5); c.lineTo(0, -19); c.closePath(); c.fill();
+      c.fillStyle = tf; c.fillRect(-1, -24, 2, 9);                                                         // Krawatte
+      arm(c, -11, -22, -15 - angriff * 3, -14 + sw * 0.5, '#141414', haut, 6);
+      arm(c, 11, -22, 16 + angriff * 6, -16 - angriff * 5, '#141414', haut, 6);
+      kopf(c, 0, -33, 7.5, haut, 'boese');
+      c.fillStyle = '#0a0a0a'; rr(c, -6.5, -35, 13, 3.6, 1.5); c.fill();                                   // Sonnenbrille
+      linie(c, 6, -31, 8, -26, 1, '#888');                                                                   // Funk-Kabel
+      break;
+    }
+    case 'kegel': {
+      beine(c, phase, '#4a4038');
+      rumpf(c, 0, -21, 14, 13, tf, 5);
+      c.fillStyle = tf2; c.fillRect(-7, -21, 14, 2.4);                                                     // Polo-Kragen
+      arm(c, -5, -18, -9, -12 + sw, tf, haut);
+      arm(c, 5, -18, 9 + angriff * 3, -13 - angriff * 4, tf, haut);
+      kreis(c, 10 + angriff * 3, -10 - angriff * 4, 4.4, UMRISS); kreis(c, 10 + angriff * 3, -10 - angriff * 4, 3.6, '#2b2b44');   // Kegelkugel
+      kopf(c, 0, -27.5, 6.8, haut, 'froh');
+      c.fillStyle = '#5a3a1a'; c.beginPath(); c.ellipse(0, -24.5, 4, 1.4, 0, 0, Math.PI * 2); c.fill();   // Schnauzer
+      c.fillStyle = '#5a3a1a'; c.beginPath(); c.arc(0, -29.5, 7, Math.PI * 1.08, Math.PI * 1.92); c.fill();
+      break;
+    }
+    case 'opa': {
+      c.save(); c.rotate(-0.05);
+      beine(c, phase * 0.6, '#6b5a44', '#3b2a1a', 3.6);
+      rumpf(c, 0, -22, 14, 14, '#b9a77f', 5);
+      schal(c, -21, tf, tf2, 12);
+      arm(c, 5, -19, 10, -12, '#b9a77f', haut);
+      linie(c, 10, -12, 11, -1, 1.8, '#5a3a20');                                                           // Stock
+      arm(c, -5, -19, -9 - angriff * 2, -14 - angriff * 6, '#b9a77f', haut);
+      linie(c, -9 - angriff * 2, -14 - angriff * 6, -16, -6, 0.8, '#8a1f1f');                              // Leine
+      kopf(c, 0, -29, 7, haut, 'boese');
+      c.fillStyle = '#6b5a44'; rr(c, -8, -37, 16, 5, 2.5); c.fill(); c.fillRect(0, -34, 9, 2);             // Schiebermütze
+      c.fillStyle = '#ddd'; c.beginPath(); c.ellipse(0, -26, 4, 1.4, 0, 0, Math.PI * 2); c.fill();         // weißer Schnauzer
+      c.restore();
+      break;
+    }
+    case 'dackel': {
+      const hb = Math.sin(phase * 1.5) * 1.2;
+      for (const lx of [-6, -3, 4, 7]) linie(c, lx, -5, lx + Math.sin(phase * 2 + lx) * 1.2, -0.5, 3.2, UMRISS);
+      for (const lx of [-6, -3, 4, 7]) linie(c, lx, -5, lx + Math.sin(phase * 2 + lx) * 1.2, -0.5, 2, '#7a4018');
+      c.fillStyle = UMRISS; c.beginPath(); c.ellipse(0, -8 + hb * 0.3, 11, 4.6, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#8b4a1c'; c.beginPath(); c.ellipse(0, -8 + hb * 0.3, 10, 3.6, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = tf; c.fillRect(6, -11.5, 2.2, 6);                                                      // Halsband
+      kreis(c, 11, -11 + hb * 0.3, 4.6, UMRISS); kreis(c, 11, -11 + hb * 0.3, 3.8, '#8b4a1c');
+      c.fillStyle = '#8b4a1c'; c.beginPath(); c.ellipse(14.5, -10 + hb * 0.3, 3, 2, 0, 0, Math.PI * 2); c.fill();
+      kreis(c, 17, -10 + hb * 0.3, 1.2, UMRISS); kreis(c, 11.5, -12 + hb * 0.3, 0.9, UMRISS);
+      c.fillStyle = '#5a2c10'; c.beginPath(); c.ellipse(9.5, -9 + hb * 0.3, 1.8, 3.4, 0.3, 0, Math.PI * 2); c.fill();   // Ohr
+      linie(c, -10, -9, -14, -13 - hb, 1.6, '#8b4a1c');                                                     // Schwanz
+      break;
+    }
+    case 'wirt': {
+      rumpf(c, 0, -23, 16, 16, '#f4f1ea', 4);
+      c.fillStyle = '#1a1a1a'; rr(c, -7, -17, 14, 10, 2); c.fill();
+      arm(c, -6, -20, -10, -12, '#f4f1ea', haut);
+      arm(c, 6, -20, 11, -26 - angriff * 4, '#f4f1ea', haut);
+      bierkrug(c, 12, -29 - angriff * 4, 0.9);
+      kopf(c, 0, -30, 7.5, haut, 'froh');
+      c.fillStyle = '#4a2c16'; c.beginPath(); c.ellipse(0, -26.8, 4.6, 1.6, 0, 0, Math.PI * 2); c.fill();    // Schnurrbart
+      c.fillStyle = '#4a2c16'; c.beginPath(); c.arc(0, -32, 7.6, Math.PI * 1.1, Math.PI * 1.9); c.fill();
+      break;
+    }
+  }
+}
+
+// Karten-Symbole (auch für Spezialkarten)
+function zeichneKarte(cnv, typ, team) {
+  const c = cnv.getContext('2d'), W = cnv.width;
+  c.clearRect(0, 0, W, W);
+  const g = c.createRadialGradient(W / 2, W * 0.4, 4, W / 2, W / 2, W * 0.7);
+  g.addColorStop(0, team.farbe + '66'); g.addColorStop(1, '#00000000');
+  c.fillStyle = g; c.fillRect(0, 0, W, W);
+  c.save();
+  const s = W / 50;
+  if (typ === 'hundert') {
+    c.translate(W * 0.33, W * 0.9); c.scale(s * 0.95, s * 0.95); zeichneFigur(c, 'polizist', team, 0, { id: 1 });
+    c.setTransform(1, 0, 0, 1, 0, 0); c.translate(W * 0.67, W * 0.92); c.scale(s * 0.95, s * 0.95); zeichneFigur(c, 'polizist', team, 1, { id: 3 });
+  } else if (typ === 'dusche') {
+    c.translate(W / 2, W / 2); c.scale(s * 2, s * 2); c.rotate(-0.6); bierkrug(c, 0, -2, 1.4);
+    c.rotate(0.6); c.fillStyle = '#fffbea';
+    [[-6, 7, 3], [0, 10, 2.5], [6, 8, 3.2], [-2, 14, 2], [4, 15, 1.8]].forEach(([x, y, r]) => kreis(c, x, y, r, '#fffbea'));
+  } else if (typ === 'rentner') {
+    c.translate(W * 0.4, W * 0.92); c.scale(s * 1.05, s * 1.05); zeichneFigur(c, 'opa', team, 0, { id: 4 });
+    c.translate(12, 2); zeichneFigur(c, 'dackel', team, 0.4, {});
+  } else if (typ === 'rutsche') {
+    c.translate(W / 2, W / 2); c.scale(s, s);
+    c.fillStyle = '#f4c443aa'; c.beginPath(); c.ellipse(0, 10, 22, 7, -0.25, 0, Math.PI * 2); c.fill();
+    for (let i = 0; i < 4; i++) kreis(c, -16 + i * 10, 8 - i * 2.5, 3, '#fffbea');
+    c.save(); c.translate(6, 2); c.rotate(-1.1); zeichneFigur(c, 'fan', CLUBS.gast, 0, { id: 1 }); c.restore();
+    for (let i = 0; i < 3; i++) linie(c, 14 + i * 3, -14 + i * 7, 22 + i * 3, -14 + i * 7, 1.6, '#fff');
+  } else if (typ === 'fussball') {
+    c.translate(W / 2, W / 2); c.scale(s, s);
+    for (let i = 0; i < 3; i++) linie(c, -20 + i * 2, 4 + i * 6, -9 + i * 2, 2 + i * 4, 1.8, '#fff');
+    fussball(c, 4, -2, 13);
+  } else if (typ === 'pyro') {
+    c.translate(W / 2, W / 2); c.scale(s, s);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; kreis(c, Math.cos(a) * 16, -6 + Math.sin(a) * 16, 1.6, '#ffd23f'); }
+    c.rotate(0.5); fackel(c, 0, 4, 1.5);
+  } else if (typ === 'rote') {
+    c.translate(W / 2, W * 0.95); c.scale(s, s);
+    zeichneFigur(c, 'schiri', team, 0, { id: 2, angriff: 0 });
+    roteKarte(c, 12, -40, 1.1);
+  } else if (typ === 'runde') {
+    c.translate(W / 2, W / 2); c.scale(s * 1.6, s * 1.6);
+    c.save(); c.rotate(-0.35); bierkrug(c, -7, 2, 1.2); c.restore(); c.save(); c.rotate(0.35); bierkrug(c, 7, 2, 1.2); c.restore(); bierkrug(c, 0, -2, 1.3);
+    linie(c, -3, -13, -5, -16, 1.4, '#fff'); linie(c, 3, -13, 5, -16, 1.4, '#fff'); linie(c, 0, -13, 0, -17, 1.4, '#fff');
+  } else if (typ === 'sperr') {
+    c.translate(W / 2, W / 2); c.scale(s, s);
+    c.fillStyle = '#1b2a4a'; c.beginPath(); c.arc(-10, -10, 9, 0, Math.PI * 2); c.fill(); c.fillStyle = '#f2d23a'; c.beginPath(); c.arc(-13, -12, 7, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#1b2a4a'; c.beginPath(); c.arc(-10, -14, 6.5, 0, Math.PI * 2); c.fill();
+    uhr(c, 5, 4, 14);
+  } else if (typ === 'gesang') {
+    c.translate(W * 0.42, W * 0.92); c.scale(s, s); zeichneFigur(c, 'fan', team, 0.5, { id: 2, angriff: 1 });
+    note(c, 12, -40, team.farbe2 === '#ffffff' ? '#fff' : team.farbe2); note(c, 20, -30, '#fff'); note(c, 4, -46, '#fff');
+  } else {
+    c.translate(W / 2, W * (typ === 'torwart' ? 0.95 : 0.92)); c.scale(s * 1.05, s * 1.05);
+    if (FIGUREN[typ].anzahl > 1) { c.save(); c.translate(-9, -2); c.globalAlpha = 0.85; zeichneFigur(c, typ, team, 1.2, { id: 1 }); c.restore(); c.translate(6, 1); }
+    zeichneFigur(c, typ, team, 0, { id: 0 });
+  }
+  c.restore();
+}
+
+// =====================================================================
+// Spiel
+// =====================================================================
+const cv = document.getElementById('feld'), ctx = cv.getContext('2d');
+const B = 540, H = 860, DPR = Math.min(2, window.devicePixelRatio || 1);
+// Spiellogik rechnet immer im Hochformat (B x H). Im Querformat wird nur die Darstellung gedreht:
+// eigene Kneipe links, Gegner rechts, Bahnen waagerecht. Figuren und Schrift bleiben aufrecht.
+let QUER = null;
+const feldWrap = document.getElementById('feldWrap');
+function feldAnpassen() {
+  const q = window.innerWidth > window.innerHeight * 1.05;
+  if (q !== QUER) {
+    QUER = q; document.body.classList.toggle('quer', q);
+    cv.width = (q ? H : B) * DPR; cv.height = (q ? B : H) * DPR;
+  }
+  const CW = QUER ? H : B, CH = QUER ? B : H;
+  const r = feldWrap.getBoundingClientRect();
+  const s = Math.max(0.1, Math.min((r.width - 12) / CW, (r.height - 4) / CH));
+  cv.style.width = Math.floor(CW * s) + 'px'; cv.style.height = Math.floor(CH * s) + 'px';
+}
+window.addEventListener('resize', feldAnpassen);
+new ResizeObserver(feldAnpassen).observe(feldWrap);
+feldAnpassen();
+// Figuren/Schrift im gedrehten Querformat wieder aufrichten
+function aufrecht(c) { if (QUER) c.rotate(-Math.PI / 2); }
+const BAHNEN = [B * 0.2, B * 0.5, B * 0.8];
+const KNEIPE_H = 118;
+const FRONT = { heim: H - KNEIPE_H - 4, gast: KNEIPE_H + 4 };
+let S, idZaehler = 0;
+
+function neuesSpiel() {
+  S = {
+    zeit: SPIELZEIT, laeuft: true, ende: null,
+    figuren: [], effekte: [], geschosse: [], flug: [], einwechsel: [],
+    seite: {
+      heim: { lp: KNEIPE_LP, bier: 5, bierTimer: 0, hand: [], stapel: [], wirtCd: 0, wirtWurf: 0, gesang: 0 },
+      gast: { lp: KNEIPE_LP, bier: 5, bierTimer: 0, hand: [], stapel: [], wirtCd: 0, wirtWurf: 0, gesang: 0 },
+    },
+    gewaehlt: null, kiTimer: 1.5, markiert: null, wackeln: 0,
+  };
+  S.seite.heim.stapel = mischen(meinDeck.slice());
+  S.seite.gast.stapel = mischen(kiDeck());
+  S.kiDeck = S.seite.gast.stapel.slice();
+  for (const s of ['heim', 'gast']) { const st = S.seite[s]; st.hand = st.stapel.splice(0, 4); }
+  baueHand();
+}
+function mischen(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function karteSpielen(seite, idx, bahn, zx, zy) {
+  const st = S.seite[seite], typ = st.hand[idx], f = FIGUREN[typ];
+  if (!f || st.bier < f.kosten || !S.laeuft) return false;
+  st.bier -= f.kosten;
+  Ton.spiele(f.zauber ? { dusche: 'spritzer', gesang: 'gesang', rutsche: 'rutsche', fussball: 'kick', pyro: 'zischen', rote: 'rote', runde: 'runde', sperr: 'sperr' }[f.zauber] : 'karte');
+  if (f.zauber === 'dusche') {
+    S.effekte.push({ art: 'dusche', x: zx, y: zy, t: 0, dauer: 0.8, r: f.radius });
+    for (const v of S.figuren) if (v.seite !== seite && Math.hypot(v.x - zx, v.y - zy) < f.radius) { schaden(v, f.schaden); v.langsam = f.langsam; }
+  } else if (f.zauber === 'gesang') {
+    st.gesang = f.dauer;
+    S.effekte.push({ art: 'text', x: B / 2, y: seite === 'heim' ? H - 170 : 170, t: 0, dauer: 1.2, text: 'OLÉ, OLÉ!', farbe: CLUBS[seite].farbe });
+  } else if (f.zauber === 'rutsche') {
+    S.effekte.push({ art: 'rutsche', x: zx, y: zy, t: 0, dauer: 1.2, r: f.radius });
+    for (const v of S.figuren) if (v.seite !== seite && Math.hypot(v.x - zx, v.y - zy) < f.radius) { schaden(v, f.schaden); v.rutschen = f.weite; }
+    S.effekte.push({ art: 'text', x: zx, y: zy - 40, t: 0, dauer: 0.9, text: 'RUTSCH!', farbe: '#f4c443' });
+  } else if (f.zauber === 'fussball' || f.zauber === 'pyro') {
+    const sx = B / 2 + (Math.random() - 0.5) * 120, sy = seite === 'heim' ? H - KNEIPE_H : KNEIPE_H;
+    S.flug.push({ art: f.zauber, seite, f, x0: sx, y0: sy, x1: zx, y1: zy, t: 0, dauer: f.flug });
+  } else if (f.zauber === 'rote') {
+    let ziel = null;
+    for (const v of S.figuren) if (v.seite !== seite && Math.hypot(v.x - zx, v.y - zy) < f.radius && (!ziel || v.lp > ziel.lp)) ziel = v;
+    if (ziel) { ziel.lp = 0; ziel.leise = true; S.effekte.push({ art: 'rote', x: ziel.x, y: ziel.y, t: 0, dauer: 1.1, u: ziel }); }
+    else S.effekte.push({ art: 'text', x: zx, y: zy - 30, t: 0, dauer: 0.8, text: 'Daneben!', farbe: '#ffffff' });
+  } else if (f.zauber === 'runde') {
+    for (const u of S.figuren) if (u.seite === seite) { u.lp = Math.min(u.f.lp, u.lp + f.heilung); S.effekte.push({ art: 'plus', x: u.x, y: u.y - 40, t: 0, dauer: 0.9 }); }
+    st.lp = Math.min(KNEIPE_LP, st.lp + f.theke);
+    S.effekte.push({ art: 'text', x: B / 2, y: seite === 'heim' ? H - 170 : 170, t: 0, dauer: 1.2, text: 'LOKALRUNDE!', farbe: '#7cff7c' });
+  } else if (f.zauber === 'sperr') {
+    for (const v of S.figuren) if (v.seite !== seite) v.starr = Math.max(v.starr, f.dauer);
+    S.effekte.push({ art: 'sperr', x: B / 2, y: H / 2, t: 0, dauer: 1.6, seite });
+  } else if (f.gruppe) {
+    const alle = f.gruppe.flatMap(([t, n]) => Array(n).fill(t));
+    alle.forEach((t, i) => erzeuge(seite, t, bahn, i, alle.length));
+  } else if (f.alleBahnen) {
+    for (let b = 0; b < 3; b++) for (let i = 0; i < f.proBahn; i++) erzeuge(seite, f.alleBahnen, b, i, f.proBahn);
+  } else {
+    for (let i = 0; i < f.anzahl; i++) erzeuge(seite, typ, bahn, i, f.anzahl);
+  }
+  st.stapel.push(typ); st.hand[idx] = st.stapel.shift();
+  return true;
+}
+function erzeuge(seite, typ, bahn, i, n) {
+  const f = FIGUREN[typ], dir = seite === 'heim' ? -1 : 1;
+  S.figuren.push({ seite, typ, bahn, f, id: idZaehler++,
+    x: BAHNEN[bahn] + (i - (n - 1) / 2) * 22, y: FRONT[seite] + dir * (10 + i * 6),
+    lp: f.lp, cd: Math.random() * 0.3, phase: Math.random() * 6, dir,
+    treffer: 0, starr: 0, langsam: 0, pfiffCd: 1.5, angriff: 0, buff: 1, rutschen: 0 });
+  S.effekte.push({ art: 'staub', x: BAHNEN[bahn], y: FRONT[seite] + dir * 12, t: 0, dauer: 0.4 });
+}
+
+// --------------------------------------------------------------------- Logik
+function update(dt) {
+  if (!S.laeuft) return;
+  if (S.zeit > 60 && S.zeit - dt <= 60) Ton.spiele('happyhour');
+  S.zeit -= dt;
+  if (S.wackeln > 0) S.wackeln -= dt;
+  const schnell = S.zeit <= 60 ? 2 : 1;
+  for (const s of ['heim', 'gast']) {
+    const st = S.seite[s];
+    st.bierTimer += dt * schnell * (s === 'gast' ? STUFEN[stufe].bier : 1);
+    while (st.bierTimer >= BIER_TAKT) { st.bierTimer -= BIER_TAKT; st.bier = Math.min(BIER_MAX, st.bier + 1); }
+    if (st.gesang > 0) st.gesang -= dt;
+    if (st.wirtWurf > 0) st.wirtWurf -= dt * 3;
+  }
+
+  // Anfeuern (Manager, Fangesang)
+  for (const u of S.figuren) u.buff = 1;
+  for (const m of S.figuren) if (m.f.aura) for (const u of S.figuren)
+    if (u !== m && u.seite === m.seite && Math.hypot(u.x - m.x, u.y - m.y) < m.f.aura) u.buff = 1.4;
+  for (const u of S.figuren) if (S.seite[u.seite].gesang > 0) u.buff *= FIGUREN.gesang.bonus;
+
+  // Würstchen-Mann heilt, Schiri pfeift
+  for (const w of S.figuren) {
+    if (w.f.heilt) for (const u of S.figuren)
+      if (u.seite === w.seite && u !== w && Math.hypot(u.x - w.x, u.y - w.y) < w.f.heilt.radius) u.lp = Math.min(u.f.lp, u.lp + w.f.heilt.proSek * dt);
+    if (w.f.pfiff && w.starr <= 0) {
+      w.pfiffCd -= dt;
+      const p = w.f.pfiff, nahe = S.figuren.filter(v => v.seite !== w.seite && Math.hypot(v.x - w.x, v.y - w.y) < p.radius);
+      if (w.pfiffCd <= 0 && nahe.length) {
+        w.pfiffCd = p.takt; w.angriff = 1; Ton.spiele('pfiff');
+        for (const v of nahe) v.starr = p.dauer;
+        S.effekte.push({ art: 'ring', x: w.x, y: w.y - 16, t: 0, dauer: 0.5, r: p.radius, farbe: '#ffffff' });
+        S.effekte.push({ art: 'text', x: w.x, y: w.y - 46, t: 0, dauer: 0.8, text: 'PFIFF!', farbe: '#f2d23a' });
+      }
+    }
+  }
+
+  // Bewegung und Kampf
+  for (const u of S.figuren) {
+    u.cd -= dt;
+    if (u.treffer > 0) u.treffer -= dt;
+    if (u.angriff > 0) u.angriff -= dt * 4;
+    if (u.langsam > 0) u.langsam -= dt;
+    if (u.rutschen > 0) {                                   // Bierrutsche: zurück Richtung eigene Kneipe
+      const s = Math.min(u.rutschen, 320 * dt);
+      u.rutschen -= s;
+      u.y = Math.max(KNEIPE_H + 10, Math.min(H - KNEIPE_H - 10, u.y - u.dir * s));
+      u.phase += dt * 3;
+      continue;
+    }
+    if (u.starr > 0) { u.starr -= dt; continue; }
+    const gegner = u.seite === 'heim' ? 'gast' : 'heim';
+    const tempo = u.f.tempo * u.buff * (u.langsam > 0 ? 0.5 : 1);
+    if (u.f.flitzt) {
+      u.phase += dt * 10;
+      if ((FRONT[gegner] - u.y) * u.dir <= 4) {
+        S.seite[gegner].lp -= u.f.flitzt; S.wackeln = 0.25; Ton.spiele('jubel');
+        S.effekte.push({ art: 'text', x: u.x, y: FRONT[gegner] + u.dir * -30, t: 0, dauer: 0.9, text: 'FLITZER!', farbe: '#ffffff' });
+        u.lp = 0; u.leise = true;
+      } else { u.y += u.dir * tempo * dt; u.x = BAHNEN[u.bahn] + Math.sin(u.phase * 0.5) * 18; }
+      continue;
+    }
+    let ziel = null, best = 1e9;
+    for (const v of S.figuren) {
+      if (v.seite === u.seite || v.bahn !== u.bahn || v.lp <= 0) continue;
+      const d = (v.y - u.y) * u.dir;
+      if (d > -12 && d < best) { best = d; ziel = v; }
+    }
+    const zurKneipe = (FRONT[gegner] - u.y) * u.dir;
+    if (ziel && best <= u.f.reichweite) { const vorher = u.cd; angreifen(u, ziel, gegner, dt); if (u.f.rueckstoss && u.cd > vorher && ziel.lp > 0 && !ziel.f.einwechseln) ziel.rutschen = Math.max(ziel.rutschen || 0, u.f.rueckstoss); }
+    else if (zurKneipe <= u.f.reichweite * 0.6) angreifen(u, null, gegner, dt);
+    else {
+      u.phase += dt * tempo * 0.22;
+      u.y += u.dir * tempo * dt;
+      u.x += ((BAHNEN[u.bahn] + (u.f.torkeln ? Math.sin(u.phase * 0.35) * 11 : 0)) - u.x) * Math.min(1, dt * 3);
+    }
+  }
+
+  // Wirte werfen Bierkrüge
+  for (const s of ['heim', 'gast']) {
+    const st = S.seite[s]; st.wirtCd -= dt;
+    if (st.wirtCd > 0) continue;
+    let ziel = null, best = 1e9;
+    for (const v of S.figuren) { if (v.seite === s || v.lp <= 0) continue; const d = Math.abs(v.y - FRONT[s]); if (d < WIRT.reichweite && d < best) { best = d; ziel = v; } }
+    if (ziel) { st.wirtCd = WIRT.takt; st.wirtWurf = 1; Ton.spiele('wurf'); S.geschosse.push({ x: B / 2 + 14, y: s === 'heim' ? H - 74 : 44, ziel, schaden: WIRT.schaden, rot: 0 }); }
+  }
+  for (const g of S.geschosse) {
+    g.rot += dt * 12;
+    const dx = g.ziel.x - g.x, dy = (g.ziel.y - 16) - g.y, d = Math.hypot(dx, dy), v = 430 * dt;
+    if (d <= v || g.ziel.lp <= 0) { if (g.ziel.lp > 0) { schaden(g.ziel, g.schaden); Ton.spiele('spritzer'); S.effekte.push({ art: 'spritzer', x: g.ziel.x, y: g.ziel.y - 16, t: 0, dauer: 0.35 }); } g.weg = true; }
+    else { g.x += dx / d * v; g.y += dy / d * v; }
+  }
+  S.geschosse = S.geschosse.filter(g => !g.weg);
+
+  // Fliegende Zauber (Fußball, Pyro) schlagen am Ziel ein
+  for (const z of S.flug) {
+    z.t += dt;
+    if (z.t < z.dauer) continue;
+    z.weg = true;
+    const f = z.f, gegner = z.seite === 'heim' ? 'gast' : 'heim';
+    Ton.spiele(z.art === 'fussball' ? 'knall' : 'boom');
+    if (z.art === 'fussball') {
+      S.effekte.push({ art: 'explosion', x: z.x1, y: z.y1, t: 0, dauer: 0.5, r: f.radius, klein: true });
+      for (const v of S.figuren) if (v.seite !== z.seite && Math.hypot(v.x - z.x1, v.y - z.y1) < f.radius) schaden(v, f.schaden);
+      S.wackeln = Math.max(S.wackeln, 0.12);
+    } else {
+      S.effekte.push({ art: 'explosion', x: z.x1, y: z.y1, t: 0, dauer: 1.1, r: f.radius });
+      for (const v of S.figuren) if (v.seite !== z.seite && Math.hypot(v.x - z.x1, v.y - z.y1) < f.radius) v.lp = 0;
+      if (Math.abs(z.y1 - FRONT[gegner]) < f.radius) S.seite[gegner].lp -= f.kneipe;
+      S.effekte.push({ art: 'text', x: z.x1, y: z.y1 - 50, t: 0, dauer: 1, text: 'BOOM!', farbe: '#ff7a1a' });
+      S.wackeln = 0.4;
+    }
+  }
+  S.flug = S.flug.filter(z => !z.weg);
+
+  for (const u of S.figuren) if (u.lp <= 0 && !u.weg) {
+    u.weg = true;
+    if (!u.leise) { S.effekte.push({ art: 'umfallen', x: u.x, y: u.y, t: 0, dauer: 0.7, u }); Ton.spiele('umfallen'); }
+    // Cheftrainer auf derselben Bahn wechselt Gefallene wieder ein (nicht nach Roter Karte / Flitzer)
+    if (!u.leise && !u.f.einwechseln) {
+      const trainer = S.figuren.find(c => c.f.einwechseln && c.seite === u.seite && c.bahn === u.bahn && c.lp > 0 && !c.weg);
+      if (trainer) S.einwechsel.push({ seite: u.seite, typ: u.typ, bahn: u.bahn, t: trainer.f.einwechseln.pause, trainer });
+    }
+  }
+  S.figuren = S.figuren.filter(u => !u.weg);
+  for (const w of S.einwechsel) {
+    w.t -= dt;
+    if (w.trainer.lp <= 0 || w.trainer.weg) { w.erledigt = true; continue; }       // Trainer weg = keine Einwechslung
+    if (w.t > 0) continue;
+    w.erledigt = true;
+    const tr = w.trainer, f = FIGUREN[w.typ];
+    S.figuren.push({ seite: w.seite, typ: w.typ, bahn: w.bahn, f, id: idZaehler++,
+      x: tr.x + (Math.random() - 0.5) * 20, y: tr.y - tr.dir * 26,
+      lp: f.lp * tr.f.einwechseln.lp, cd: 0.5, phase: 0, dir: tr.dir,
+      treffer: 0, starr: 0, langsam: 0, pfiffCd: 1.5, angriff: 0, buff: 1, rutschen: 0 });
+    tr.angriff = 1; Ton.spiele('einwechsel');
+    S.effekte.push({ art: 'einwechsel', x: tr.x, y: tr.y - tr.dir * 26, t: 0, dauer: 0.9, farbe: CLUBS[w.seite].farbe });
+  }
+  S.einwechsel = S.einwechsel.filter(w => !w.erledigt);
+  for (const e of S.effekte) e.t += dt;
+  S.effekte = S.effekte.filter(e => e.t < e.dauer);
+
+  S.kiTimer -= dt;
+  if (S.kiTimer <= 0) { const d = STUFEN[stufe].denken; S.kiTimer = d[0] + Math.random() * (d[1] - d[0]); kiZug(); }
+
+  if (S.seite.gast.lp <= 0) beenden('sieg');
+  else if (S.seite.heim.lp <= 0) beenden('niederlage');
+  else if (S.zeit <= 0) beenden(S.seite.heim.lp > S.seite.gast.lp ? 'sieg' : S.seite.heim.lp < S.seite.gast.lp ? 'niederlage' : 'unentschieden');
+}
+
+function angreifen(u, ziel, gegner) {
+  if (u.cd > 0) return;
+  u.cd = u.f.takt; u.angriff = 1;
+  const dmg = u.f.schaden * u.buff;
+  Ton.spiele(u.f.schrei ? 'schrei' : ziel ? 'treffer' : 'theke');
+  if (u.f.schrei) {
+    const zx = ziel ? ziel.x : u.x, zy = ziel ? ziel.y : FRONT[gegner];
+    S.effekte.push({ art: 'schrei', x: u.x, y: u.y - 28, zx, zy: zy - 14, t: 0, dauer: 0.4, farbe: CLUBS[u.seite].farbe2 });
+    for (const v of S.figuren) if (v.seite !== u.seite && Math.hypot(v.x - zx, v.y - zy) < u.f.flaeche) schaden(v, dmg);
+    if (!ziel) S.seite[gegner].lp -= dmg;
+  } else if (ziel) {
+    schaden(ziel, dmg);
+    S.effekte.push({ art: 'treffer', x: (u.x + ziel.x) / 2, y: (u.y + ziel.y) / 2 - 20, t: 0, dauer: 0.22 });
+  } else {
+    S.seite[gegner].lp -= dmg;
+    S.effekte.push({ art: 'treffer', x: u.x, y: FRONT[gegner] + u.dir * -6, t: 0, dauer: 0.22 });
+  }
+}
+function schaden(v, d) { v.lp -= d; v.treffer = 0.12; }
+
+function kiZug() {
+  const st = S.seite.gast, k_ = STUFEN[stufe];
+  if (st.bier < BIER_MAX - 1 && Math.random() < k_.sparen) return;
+  const heimLeute = S.figuren.filter(u => u.seite === 'heim'), eigene = S.figuren.filter(u => u.seite === 'gast');
+  const druck = [0, 0, 0];
+  for (const u of heimLeute) druck[u.bahn] += u.y < H * 0.55 ? 2 : 1;
+  const kandidaten = [];
+  st.hand.forEach((t, i) => {
+    const f = FIGUREN[t];
+    if (f.kosten > st.bier) return;
+    if (f.ziel) {
+      // dichteste Gruppe gegnerischer Figuren suchen (Rutsche: nur in der eigenen Hälfte sinnvoll)
+      let best = null, n = 0, lpSumme = 0;
+      for (const u of heimLeute) {
+        if (f.zauber === 'rutsche' && u.y > H * 0.55) continue;
+        const nah = heimLeute.filter(v => Math.hypot(v.x - u.x, v.y - u.y) < f.radius);
+        if (nah.length > n) { n = nah.length; best = u; lpSumme = nah.reduce((s, v) => s + v.lp, 0); }
+      }
+      const staerkster = heimLeute.reduce((a, b) => (!a || b.lp > a.lp ? b : a), null);
+      if (f.zauber === 'rote') { if (staerkster && staerkster.lp >= 200) kandidaten.push({ i, x: staerkster.x, y: staerkster.y }); }
+      else if (f.zauber === 'pyro') { if (best && (n >= 3 || lpSumme >= 450)) kandidaten.push({ i, x: best.x, y: best.y }); }
+      else if (best && n >= 2) kandidaten.push({ i, x: best.x, y: best.y });
+    } else if (f.zauber === 'gesang') { if (eigene.length >= 3) kandidaten.push({ i }); }
+    else if (f.zauber === 'runde') { if (st.lp < KNEIPE_LP * 0.75 || eigene.filter(u => u.lp < u.f.lp * 0.6).length >= 2) kandidaten.push({ i }); }
+    else if (f.zauber === 'sperr') { if (heimLeute.length >= 5) kandidaten.push({ i }); }
+    else kandidaten.push({ i });
+  });
+  if (!kandidaten.length) return;
+  let k = kandidaten[Math.random() * kandidaten.length | 0];
+  if (Math.random() < k_.teuer) k = kandidaten.reduce((a, b) => FIGUREN[st.hand[b.i]].kosten > FIGUREN[st.hand[a.i]].kosten ? b : a);
+  let bahn = druck.indexOf(Math.max(...druck));
+  if (druck[bahn] === 0 || Math.random() < k_.zufall) bahn = Math.random() * 3 | 0;
+  karteSpielen('gast', k.i, bahn, k.x, k.y);
+}
+
+function beenden(ergebnis) {
+  S.laeuft = false; S.ende = ergebnis;
+  wachHalten(false); Ton.stadionStop(); Ton.spiele(ergebnis === 'sieg' ? 'sieg' : ergebnis === 'niederlage' ? 'niederlage' : 'einwechsel');
+  const t = {
+    sieg: ['Sieg!', `Die ${CLUBS.gast.kneipe} ist gestürmt. Die Runde geht auf den ${CLUBS.heim.verein}!`],
+    niederlage: ['Niederlage', `Die ${CLUBS.heim.kneipe} ist gefallen. Die Gäste feiern an eurer Theke.`],
+    unentschieden: ['Unentschieden', 'Beide Theken stehen noch. Nächste Runde!'],
+  }[ergebnis];
+  const gegnerDeck = S.kiDeck.map(k => `<canvas width="60" height="60" data-typ="${k}" data-team="gast" title="${FIGUREN[k].name}"></canvas>`).join('');
+  zeigeOverlay(t[0], `<p>${t[1]}</p><div style="font-size:12px;opacity:.8">Deck der Gegner:</div><div class="gegnerdeck">${gegnerDeck}</div>`, 'Nochmal', { deckKnopf: true });
+}
+
+// --------------------------------------------------------------------- Zeichnen
+function zeichneFeld(c) {
+  // Rasen mit Mähstreifen
+  for (let i = 0; i < 14; i++) { c.fillStyle = i % 2 ? '#3f8a3c' : '#3a8237'; c.fillRect(0, i * H / 14, B, H / 14 + 1); }
+  const v = c.createRadialGradient(B / 2, H / 2, H * 0.2, B / 2, H / 2, H * 0.75);
+  v.addColorStop(0, '#0000'); v.addColorStop(1, '#0007'); c.fillStyle = v; c.fillRect(0, 0, B, H);
+  c.strokeStyle = '#ffffffb0'; c.lineWidth = 3;
+  c.strokeRect(12, KNEIPE_H + 8, B - 24, H - 2 * KNEIPE_H - 16);
+  c.beginPath(); c.moveTo(12, H / 2); c.lineTo(B - 12, H / 2); c.stroke();
+  c.beginPath(); c.arc(B / 2, H / 2, 54, 0, Math.PI * 2); c.stroke(); kreis(c, B / 2, H / 2, 4, '#ffffffb0');
+  // Strafräume
+  c.strokeRect(B * 0.22, KNEIPE_H + 8, B * 0.56, 70); c.strokeRect(B * 0.22, H - KNEIPE_H - 78, B * 0.56, 70);
+  // Bahnen
+  BAHNEN.forEach((x, i) => {
+    c.fillStyle = S.markiert === i ? '#f0b93a40' : '#ffffff10';
+    rr(c, x - 44, KNEIPE_H + 12, 88, H - 2 * KNEIPE_H - 24, 18); c.fill();
+  });
+  if (S.gewaehlt !== null) {
+    const zt = FIGUREN[S.seite.heim.hand[S.gewaehlt]];
+    c.fillStyle = '#f0b93a18';
+    if (zt.ziel) c.fillRect(0, KNEIPE_H, B, H - 2 * KNEIPE_H); else c.fillRect(0, H / 2, B, H / 2 - KNEIPE_H);
+  }
+}
+
+function zeichneKneipe(c, seite) {
+  const club = CLUBS[seite], st = S.seite[seite];
+  const oben = seite === 'gast', y0 = oben ? 0 : H - KNEIPE_H;
+  c.save(); c.translate(0, y0);
+  // Dielenboden
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#6b4a2e' : '#5e4128'; c.fillRect(0, i * KNEIPE_H / 6, B, KNEIPE_H / 6 + 1); }
+  // Rückwand mit Regal und Flaschen (zur Spielfeldmitte hin hinten)
+  const wandY = oben ? 0 : KNEIPE_H - 34;
+  c.fillStyle = '#3a2416'; c.fillRect(0, wandY, B, 34);
+  c.fillStyle = club.farbe; c.fillRect(0, oben ? 0 : KNEIPE_H - 6, B, 6);
+  for (let i = 0; i < 16; i++) { const fx = 20 + i * 32; c.fillStyle = ['#2e7d32', '#8d6e1e', '#5d2e1e', '#c9c9b0'][i % 4]; rr(c, fx, wandY + 8, 7, 18, 2); c.fill(); c.fillRect(fx + 2, wandY + 4, 3, 5); }
+  // Wimpel in Vereinsfarben
+  for (let i = 0; i < 12; i++) {
+    const wx = 10 + i * 45, wy = oben ? 34 : KNEIPE_H - 34;
+    c.fillStyle = i % 2 ? club.farbe : club.farbe2; c.beginPath();
+    if (oben) { c.moveTo(wx, wy); c.lineTo(wx + 20, wy); c.lineTo(wx + 10, wy + 12); } else { c.moveTo(wx, wy); c.lineTo(wx + 20, wy); c.lineTo(wx + 10, wy - 12); }
+    c.closePath(); c.fill();
+  }
+  // Theke
+  const ty = oben ? KNEIPE_H - 30 : 8;
+  rr(c, 30, ty, B - 60, 24, 6); c.fillStyle = UMRISS; c.fill();
+  rr(c, 32, ty + 2, B - 64, 20, 5); c.fillStyle = '#8a5a32'; c.fill();
+  c.fillStyle = '#b07a46'; c.fillRect(34, ty + 3, B - 68, 5);
+  for (let i = 0; i < 5; i++) bierkrug(c, 80 + i * 22 + (i > 2 ? 230 : 0), ty + 10, 0.9);
+  // Wirt hinter der Theke
+  c.save();
+  if (QUER) { c.translate(B / 2, KNEIPE_H / 2 + (oben ? 6 : -6)); aufrecht(c); c.translate(0, 22); }
+  else c.translate(B / 2, oben ? ty + 6 : ty + 52);
+  if (oben) c.scale(1.05, 1.05);
+  zeichneFigur(c, 'wirt', club, 0, { id: seite === 'heim' ? 0 : 3, angriff: st.wirtWurf });
+  c.restore();
+  // Schild mit Name und Lebensbalken
+  const anteil = Math.max(0, st.lp / KNEIPE_LP), lpFarbe = anteil > 0.5 ? '#5cc15c' : anteil > 0.25 ? '#f0b93a' : '#e05252';
+  if (QUER) {
+    // schmaler Streifen: Schild oben im Streifen, aufrecht, zweizeilig
+    c.save(); c.translate(64, KNEIPE_H / 2); aufrecht(c);
+    rr(c, -54, -26, 108, 52, 6); c.fillStyle = '#1b120cee'; c.fill(); c.strokeStyle = club.farbe; c.lineWidth = 2; c.stroke();
+    c.font = '800 11px "Trebuchet MS",sans-serif'; c.fillStyle = '#f6ecd8'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = club.kneipe.split(' '), mitte = Math.ceil(w.length / 2);
+    c.fillText(w.slice(0, mitte).join(' '), 0, -15); c.fillText(w.slice(mitte).join(' '), 0, -2);
+    rr(c, -48, 8, 96, 12, 4); c.fillStyle = '#000'; c.fill();
+    rr(c, -46, 10, 92 * anteil, 8, 3); c.fillStyle = lpFarbe; c.fill();
+    c.font = '800 9px sans-serif'; c.fillStyle = '#fff'; c.fillText(Math.max(0, Math.ceil(st.lp)), 0, 14.5);
+    c.restore();
+  } else {
+    const sy = oben ? 52 : KNEIPE_H - 66;
+    rr(c, 10, sy - 14, 200, 28, 6); c.fillStyle = '#1b120c'; c.fill(); c.strokeStyle = club.farbe; c.lineWidth = 2; c.stroke();
+    c.font = '800 14px "Trebuchet MS",sans-serif'; c.fillStyle = '#f6ecd8'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText(club.kneipe, 20, sy);
+    rr(c, B - 180, sy - 10, 168, 20, 6); c.fillStyle = '#1b120c'; c.fill();
+    rr(c, B - 177, sy - 7, 162 * anteil, 14, 4); c.fillStyle = lpFarbe; c.fill();
+    c.font = '800 11px sans-serif'; c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(Math.max(0, Math.ceil(st.lp)), B - 96, sy + 1);
+  }
+  c.restore();
+}
+
+function zeichne() {
+  // Querformat: Welt um 90° drehen (Spieler unten -> links, Gegner oben -> rechts)
+  if (QUER) ctx.setTransform(0, DPR, -DPR, 0, H * DPR, 0); else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.save();
+  if (S.wackeln > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+  zeichneFeld(ctx);
+  zeichneKneipe(ctx, 'gast'); zeichneKneipe(ctx, 'heim');
+
+  // Bahn des Cheftrainers leicht einfärben (dort wird eingewechselt)
+  for (const u of S.figuren) if (u.f.einwechseln) {
+    ctx.fillStyle = CLUBS[u.seite].farbe + '22';
+    rr(ctx, BAHNEN[u.bahn] - 44, KNEIPE_H + 12, 88, H - 2 * KNEIPE_H - 24, 18); ctx.fill();
+  }
+  // Heil- und Anfeuer-Bereiche
+  for (const u of S.figuren) {
+    if (u.f.heilt) { ctx.fillStyle = '#7cff7c18'; kreis(ctx, u.x, u.y - 10, u.f.heilt.radius); ctx.fill(); }
+    if (u.f.aura) { ctx.fillStyle = '#f0b93a14'; kreis(ctx, u.x, u.y - 10, u.f.aura); ctx.fill(); }
+  }
+  const liste = S.figuren.slice().sort((a, b) => a.y - b.y);
+  for (const u of liste) figurAufFeld(u);
+
+  for (const g of S.geschosse) { ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.rot); bierkrug(ctx, 0, 0, 1.1); ctx.restore(); }
+  for (const z of S.flug) {
+    const q = flugPunkt(z);
+    // Zielmarkierung am Boden
+    ctx.strokeStyle = z.art === 'pyro' ? '#ff5a1a' : '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(z.x1, z.y1, z.f.radius * (0.6 + 0.4 * q.p), 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(z.x0 + (z.x1 - z.x0) * q.p, z.y0 + (z.y1 - z.y0) * q.p, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    if (z.art === 'fussball') { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(z.t * 12); fussball(ctx, 0, 0, 9); ctx.restore(); }
+    else { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(z.t * 9); fackel(ctx, 0, 0, 1.4, z.t); ctx.restore();
+           ctx.fillStyle = '#9997'; kreis(ctx, q.x - (z.x1 - z.x0) * 0.03, q.y + 10, 6); ctx.fill(); }
+  }
+  for (const e of S.effekte) effekt(e);
+  ctx.restore();
+}
+
+function figurAufFeld(u, alpha = 1, kippen = 0) {
+  const team = CLUBS[u.seite];
+  ctx.save(); ctx.translate(u.x, u.y);
+  // Bierrutsche-Spur in Weltrichtung (vor dem Aufrichten)
+  if (u.rutschen > 0 && alpha === 1) { ctx.fillStyle = '#f4c44388'; ctx.beginPath(); ctx.ellipse(0, u.dir * 14, 12, 20, 0, 0, Math.PI * 2); ctx.fill(); for (let i = 0; i < 4; i++) kreis(ctx, -9 + i * 6, u.dir * (6 + i * 5), 2.4, '#fffbea'); }
+  aufrecht(ctx);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(0, 1, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = team.farbe; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 1, 14, 5, 0, 0, Math.PI * 2); ctx.stroke();
+  const wackel = u.f.torkeln ? Math.sin(u.phase * 0.7) * 0.18 : 0;
+  ctx.save();
+  ctx.rotate(wackel + kippen);
+  if (u.f.klein) ctx.scale(0.78, 0.78);
+  if (u.treffer > 0) ctx.filter = 'brightness(1.8)';
+  zeichneFigur(ctx, u.typ, team, u.phase, { id: u.id, angriff: Math.max(0, u.angriff) });
+  ctx.filter = 'none';
+  ctx.restore();
+  if (alpha < 1) { ctx.restore(); return; }
+  // Zustände (in aufrechten Figur-Koordinaten)
+  if (u.starr > 0) { ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -44, 9, 3, 0, 0, Math.PI * 2); ctx.stroke(); for (let i = 0; i < 3; i++) { const a = performance.now() / 200 + i * 2.1; kreis(ctx, Math.cos(a) * 9, -44 + Math.sin(a) * 3, 2, '#f2d23a'); } }
+  if (u.langsam > 0) for (let i = 0; i < 3; i++) kreis(ctx, -8 + i * 8, -3, 2.6, '#fffbeaaa');
+  if (u.buff > 1.01) for (let i = 0; i < 2; i++) note(ctx, -10 + i * 20, -46 - Math.sin(u.phase + i) * 3, '#fff');
+  // Lebensbalken
+  const anteil = Math.max(0, u.lp / u.f.lp), by = -(u.typ === 'torwart' ? 50 : 48);
+  rr(ctx, -15, by, 30, 5, 2); ctx.fillStyle = '#000a'; ctx.fill();
+  rr(ctx, -14, by + 1, 28 * anteil, 3, 1.5); ctx.fillStyle = team.farbe; ctx.fill();
+  ctx.restore();
+}
+
+function effekt(e) {
+  const p = e.t / e.dauer;
+  ctx.save();
+  switch (e.art) {
+    case 'treffer': {
+      ctx.translate(e.x, e.y); ctx.globalAlpha = 1 - p; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; linie(ctx, Math.cos(a) * 4, Math.sin(a) * 4, Math.cos(a) * (8 + p * 6), Math.sin(a) * (8 + p * 6), 2.5, '#fff3b0'); }
+      break;
+    }
+    case 'spritzer': {
+      ctx.globalAlpha = 1 - p;
+      for (let i = 0; i < 5; i++) { const a = i * 1.3; kreis(ctx, e.x + Math.cos(a) * p * 16, e.y + Math.sin(a) * p * 12, 3 * (1 - p) + 1, '#f4c443'); }
+      break;
+    }
+    case 'schrei': {
+      ctx.globalAlpha = 1 - p; ctx.strokeStyle = e.farbe; ctx.lineWidth = 2.5;
+      const dx = e.zx - e.x, dy = e.zy - e.y, w = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+      for (let i = 0; i < 3; i++) { const r = (p + i * 0.33) % 1 * d; ctx.beginPath(); ctx.arc(e.x, e.y, r, w - 0.35, w + 0.35); ctx.stroke(); }
+      break;
+    }
+    case 'ring': { ctx.globalAlpha = 1 - p; ctx.strokeStyle = e.farbe; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.3 + 0.7 * p), 0, Math.PI * 2); ctx.stroke(); break; }
+    case 'dusche': {
+      ctx.globalAlpha = 1 - p * 0.8;
+      ctx.fillStyle = '#f4c44366'; kreis(ctx, e.x, e.y, e.r * Math.min(1, p * 3)); ctx.fill();
+      for (let i = 0; i < 14; i++) { const a = i * 0.9, r = e.r * (0.2 + (i % 5) / 6) * Math.min(1, p * 2.5); kreis(ctx, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.7, 6 - (i % 3), '#fffbea'); }
+      if (p < 0.4) { ctx.save(); ctx.translate(e.x, e.y - 60 + p * 60); ctx.rotate(2.4); bierkrug(ctx, 0, 0, 2.6); ctx.restore(); }
+      break;
+    }
+    case 'rutsche': {
+      ctx.globalAlpha = 1 - p;
+      ctx.fillStyle = '#f4c44366'; ctx.beginPath(); ctx.ellipse(e.x, e.y, e.r, e.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 10; i++) { const a = i * 0.63; kreis(ctx, e.x + Math.cos(a) * e.r * 0.7, e.y + Math.sin(a) * e.r * 0.38, 4, '#fffbea'); }
+      if (p < 0.5) { ctx.save(); ctx.translate(e.x, e.y - 50 + p * 80); ctx.rotate(2.2); bierkrug(ctx, 0, 0, 2.4); ctx.restore(); }
+      break;
+    }
+    case 'explosion': {
+      const r = e.r * (0.4 + 0.8 * Math.min(1, p * 2.5));
+      ctx.globalAlpha = Math.max(0, 1 - p);
+      if (!e.klein) { ctx.fillStyle = '#ff5a1a55'; kreis(ctx, e.x, e.y, r * 1.15); ctx.fill(); }
+      ctx.fillStyle = e.klein ? '#ffd23f99' : '#ff7a1acc'; kreis(ctx, e.x, e.y, r * 0.85); ctx.fill();
+      ctx.fillStyle = '#fff3b0'; kreis(ctx, e.x, e.y, r * 0.4 * (1 - p)); ctx.fill();
+      for (let i = 0; i < (e.klein ? 8 : 16); i++) { const a = i * 2.39, d = r * (0.6 + p * 0.8); kreis(ctx, e.x + Math.cos(a) * d, e.y + Math.sin(a) * d * 0.8, e.klein ? 2.5 : 3.5, i % 2 ? '#ffd23f' : '#c62828'); }
+      if (!e.klein) { ctx.globalAlpha = Math.max(0, 0.6 - p * 0.5); for (let i = 0; i < 7; i++) { const a = i * 0.9; kreis(ctx, e.x + Math.cos(a) * r * 0.8, e.y - p * 50 + Math.sin(a) * r * 0.4, 16 + p * 14, '#77777788'); } }
+      break;
+    }
+    case 'rote': {
+      ctx.restore();
+      figurAufFeld(e.u, Math.max(0, 1 - p * 1.2), 0);
+      ctx.save(); ctx.translate(e.x, e.y); aufrecht(ctx); roteKarte(ctx, 14, -56 - p * 10, 1.8);
+      ctx.font = '900 18px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = UMRISS; ctx.strokeText('ROT!', 0, -82); ctx.fillStyle = '#e02626'; ctx.fillText('ROT!', 0, -82);
+      ctx.restore();
+      return;
+    }
+    case 'einwechsel': {
+      ctx.globalAlpha = 1 - p;
+      ctx.translate(e.x, e.y); aufrecht(ctx);
+      ctx.strokeStyle = e.farbe; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -18, 10 + p * 24, 0, Math.PI * 2); ctx.stroke();
+      // Einwechsel-Tafel: grüner Pfeil hoch, roter runter
+      ctx.save(); ctx.translate(0, -58 - p * 10);
+      rr(ctx, -15, -9, 30, 18, 3); ctx.fillStyle = UMRISS; ctx.fill(); rr(ctx, -14, -8, 28, 16, 2); ctx.fillStyle = '#222'; ctx.fill();
+      ctx.fillStyle = '#3ddc5a'; ctx.beginPath(); ctx.moveTo(-8, 4); ctx.lineTo(-3, -5); ctx.lineTo(2, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#e02626'; ctx.beginPath(); ctx.moveTo(3, -4); ctx.lineTo(12, -4); ctx.lineTo(7.5, 5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'plus': { ctx.globalAlpha = 1 - p; ctx.fillStyle = '#7cff7c'; ctx.translate(e.x, e.y); aufrecht(ctx); const y = -p * 18; ctx.fillRect(-2, y - 7, 4, 14); ctx.fillRect(-7, y - 2, 14, 4); break; }
+    case 'sperr': {
+      ctx.globalAlpha = p < 0.2 ? p / 0.2 : p > 0.75 ? (1 - p) / 0.25 : 1;
+      ctx.fillStyle = '#0b1530aa'; ctx.fillRect(0, KNEIPE_H, B, H - 2 * KNEIPE_H);
+      ctx.translate(B / 2, H / 2); aufrecht(ctx);
+      uhr(ctx, 0, -20, 34);
+      ctx.font = '900 26px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5; ctx.strokeStyle = UMRISS; ctx.strokeText('SPERRSTUNDE!', 0, 34); ctx.fillStyle = '#f2d23a'; ctx.fillText('SPERRSTUNDE!', 0, 34);
+      break;
+    }
+    case 'staub': { ctx.globalAlpha = 0.6 * (1 - p); for (let i = 0; i < 5; i++) kreis(ctx, e.x - 16 + i * 8, e.y - p * 8, 5 * (1 - p) + 2, '#d8c9a8'); break; }
+    case 'umfallen': { ctx.restore(); figurAufFeld(e.u, 1 - p, (e.u.dir > 0 ? -1 : 1) * Math.min(1.4, p * 3)); return; }
+    case 'text': {
+      ctx.globalAlpha = p > 0.7 ? (1 - p) / 0.3 : 1;
+      ctx.translate(e.x, e.y); aufrecht(ctx);
+      ctx.font = '900 24px "Trebuchet MS",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 5; ctx.strokeStyle = UMRISS; ctx.strokeText(e.text, 0, -p * 14);
+      ctx.fillStyle = e.farbe; ctx.fillText(e.text, 0, -p * 14);
+      break;
+    }
+  }
+  ctx.restore();
+}
+
+// --------------------------------------------------------------------- Oberfläche
+const handEl = document.getElementById('hand');
+function baueHand() {
+  handEl.innerHTML = '';
+  S.seite.heim.hand.forEach((typ, i) => {
+    const f = FIGUREN[typ];
+    const d = document.createElement('div');
+    d.className = 'karte';
+    d.innerHTML = `<div class="k">${f.kosten}</div><canvas width="128" height="128"></canvas><div class="n">${f.name}${f.anzahl > 1 ? ' ×' + f.anzahl : ''}</div>`;
+    zeichneKarte(d.querySelector('canvas'), typ, CLUBS.heim);
+    d.addEventListener('click', () => {
+      if (!S.laeuft) return;
+      S.gewaehlt = S.gewaehlt === i ? null : i;
+      const sofort = f.alleBahnen || (f.zauber && !f.ziel);
+      if (S.gewaehlt !== null && sofort) { if (karteSpielen('heim', i, 0)) baueHand(); S.gewaehlt = null; }
+      aktualisiereHand();
+    });
+    handEl.appendChild(d);
+  });
+  zeichneKarte(document.getElementById('naechsteC'), S.seite.heim.stapel[0], CLUBS.heim);
+  aktualisiereHand();
+}
+function aktualisiereHand() {
+  const st = S.seite.heim;
+  [...handEl.children].forEach((d, i) => { d.classList.toggle('zuteuer', FIGUREN[st.hand[i]].kosten > st.bier); d.classList.toggle('gewaehlt', S.gewaehlt === i); });
+  document.getElementById('bierFuell').style.width = (st.bier / BIER_MAX * 100) + '%';
+  document.getElementById('bierText').textContent = `Bier ${st.bier} / ${BIER_MAX}` + (S.zeit <= 60 && S.laeuft ? '  ·  HAPPY HOUR ×2' : '');
+  const z = Math.max(0, Math.ceil(S.zeit));
+  document.getElementById('uhr').textContent = `${z / 60 | 0}:${String(z % 60).padStart(2, '0')}`;
+  let h = 'Karte antippen, dann auf eine Bahn tippen';
+  if (S.gewaehlt !== null) {
+    const f = FIGUREN[st.hand[S.gewaehlt]];
+    h = f.kosten > st.bier ? 'Noch nicht genug Bier …' : f.ziel ? 'Zauber: irgendwo aufs Spielfeld tippen' : 'Jetzt auf eine Bahn in deiner Hälfte tippen';
+  }
+  document.getElementById('hinweis').textContent = h;
+}
+function punkt(ev) {
+  const r = cv.getBoundingClientRect();
+  let x, y;
+  if (QUER) {   // Bildschirm (sx, sy) im gedrehten Feld -> Spielwelt
+    const sx = (ev.clientX - r.left) / r.width * H, sy = (ev.clientY - r.top) / r.height * B;
+    x = sy; y = H - sx;
+  } else { x = (ev.clientX - r.left) / r.width * B; y = (ev.clientY - r.top) / r.height * H; }
+  let bahn = 0, best = 1e9;
+  BAHNEN.forEach((bx, i) => { if (Math.abs(bx - x) < best) { best = Math.abs(bx - x); bahn = i; } });
+  return { x, y, bahn };
+}
+cv.addEventListener('pointermove', ev => { S.markiert = S.gewaehlt !== null ? punkt(ev).bahn : null; });
+cv.addEventListener('pointerleave', () => { S.markiert = null; });
+cv.addEventListener('pointerdown', ev => {
+  if (S.gewaehlt === null || !S.laeuft) return;
+  const p = punkt(ev), f = FIGUREN[S.seite.heim.hand[S.gewaehlt]];
+  if (f.ziel) {
+    if (p.y < KNEIPE_H || p.y > H - KNEIPE_H) return;
+  } else if (p.y < H / 2) { document.getElementById('hinweis').textContent = `Nur in deiner Hälfte (${QUER ? 'links' : 'unten'}) möglich`; return; }
+  if (karteSpielen('heim', S.gewaehlt, p.bahn, p.x, p.y)) { S.gewaehlt = null; S.markiert = null; baueHand(); }
+});
+
+function zeigeOverlay(titel, html, knopf, opt = {}) {
+  const wahl = Object.entries(STUFEN).map(([k, v]) => `<button data-stufe="${k}" class="${k === stufe ? 'an' : ''}">${v.name}</button>`).join('');
+  document.getElementById('overlayBox').innerHTML = `<h1>${titel}</h1>${html}<div style="font-size:12px;margin-top:10px;opacity:.85">Gegner</div><div class="stufen">${wahl}</div>`
+    + `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${opt.deckKnopf ? '<button id="deckAendern" class="zweit">Deck ändern</button>' : ''}<button id="los">${knopf}</button></div>`;
+  document.getElementById('overlay').style.display = 'flex';
+  document.querySelectorAll('#overlayBox canvas[data-typ]').forEach(c => zeichneKarte(c, c.dataset.typ, CLUBS[c.dataset.team || 'heim']));
+  if (opt.deckKnopf) document.getElementById('deckAendern').onclick = start;
+  if (opt.deckwahl) deckwahlEinrichten();
+  document.querySelectorAll('.stufen button').forEach(b => b.onclick = () => {
+    stufe = b.dataset.stufe;
+    try { localStorage.setItem('kneipenduell-stufe', stufe); } catch (e) {}
+    document.querySelectorAll('.stufen button').forEach(x => x.classList.toggle('an', x === b));
+  });
+  document.getElementById('los').onclick = () => {
+    document.getElementById('overlay').style.display = 'none';
+    document.getElementById('stufeAnzeige').textContent = 'Gegner: ' + STUFEN[stufe].name;
+    neuesSpiel();
+    Ton.init(); Ton.spiele('anpfiff'); Ton.stadionStart(); wachHalten(true);
+  };
+}
+function start() {
+  const w = c => `<span class="wappen" style="background:linear-gradient(${c.farbe} 0 60%,${c.farbe2} 60%)"></span>`;
+  document.getElementById('nameHeim').innerHTML = `${w(CLUBS.heim)} ${CLUBS.heim.verein}`;
+  document.getElementById('nameGast').innerHTML = `${CLUBS.gast.verein} ${w(CLUBS.gast)}`;
+  neuesSpiel(); S.laeuft = false;
+  const karten = DECK.map(t => `<div class="dk" data-typ="${t}"><div class="k">${FIGUREN[t].kosten}</div>${FIGUREN[t].zauber ? '<div class="z">Zauber</div>' : ''}<canvas width="96" height="96" data-typ="${t}"></canvas><b>${FIGUREN[t].name}</b><span>${BESCHREIBUNG[t]}</span></div>`).join('');
+  zeigeOverlay('KNEIPENDUELL',
+    `<div class="vs"><div style="color:${CLUBS.heim.farbe}">${CLUBS.heim.verein}<span>${CLUBS.heim.kneipe}</span></div><div>vs.</div><div style="color:${CLUBS.gast.farbe}">${CLUBS.gast.verein}<span>${CLUBS.gast.kneipe}</span></div></div>
+     <p>Schick deine Leute los und stürm die gegnerische Theke, bevor die Gäste deine stürmen. Jede Karte kostet Bier, das Bier füllt sich von selbst nach. In der letzten Minute ist <b>Happy Hour</b>: doppelt so schnell. Die Wirte verteidigen ihre Theke mit Bierkrügen.</p>
+     <div class="deckkopf"><b>Dein Deck</b> <span id="deckZahl"></span><button id="deckStandard" class="mini">Standard</button><button id="deckZufall" class="mini">Zufall</button></div>
+     <div class="deckgrid">${karten}</div>`, 'Anpfiff!', { deckwahl: true });
+}
+
+// Deck-Auswahl im Startbildschirm: Karten antippen = rein/raus, genau 8 nötig
+function deckwahlEinrichten() {
+  const los = document.getElementById('los');
+  const zeige = () => {
+    document.querySelectorAll('.dk').forEach(d => d.classList.toggle('an', meinDeck.includes(d.dataset.typ)));
+    const n = meinDeck.length, schnitt = n ? meinDeck.reduce((s, t) => s + FIGUREN[t].kosten, 0) / n : 0;
+    document.getElementById('deckZahl').textContent = `${n} / ${DECK_GROESSE} Karten · Ø ${schnitt.toFixed(1).replace('.', ',')} Bier`;
+    los.disabled = n !== DECK_GROESSE;
+    los.textContent = n === DECK_GROESSE ? 'Anpfiff!' : `Noch ${DECK_GROESSE - n > 0 ? DECK_GROESSE - n + ' wählen' : n - DECK_GROESSE + ' abwählen'}`;
+    if (n === DECK_GROESSE) deckSpeichern();
+  };
+  document.querySelectorAll('.dk').forEach(d => d.onclick = () => {
+    const t = d.dataset.typ, i = meinDeck.indexOf(t);
+    if (i >= 0) meinDeck.splice(i, 1); else if (meinDeck.length < DECK_GROESSE) meinDeck.push(t);
+    zeige();
+  });
+  document.getElementById('deckStandard').onclick = () => { meinDeck = STANDARD_DECK.slice(); zeige(); };
+  document.getElementById('deckZufall').onclick = () => { meinDeck = kiDeck(); zeige(); };
+  zeige();
+}
+
+// Ton-Knopf (Lautsprecher als kleine Vektorgrafik)
+const tonKnopf = document.getElementById('tonKnopf');
+function tonKnopfZeigen() {
+  const welle = Ton.an ? '<path d="M10 5.5a4 4 0 0 1 0 5M12 3.5a7 7 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>'
+                       : '<path d="M10 5.5l4 5M14 5.5l-4 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>';
+  tonKnopf.innerHTML = `<svg viewBox="0 0 16 16"><path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor"/>${welle}</svg>${Ton.an ? 'Ton an' : 'Ton aus'}`;
+}
+tonKnopf.onclick = () => {
+  Ton.init(); Ton.setzeAn(!Ton.an); tonKnopfZeigen();
+  if (Ton.an && S.laeuft) Ton.stadionStart();
+};
+tonKnopfZeigen();
+
+// Als App: Offline-Speicher anmelden (nur über https bzw. localhost möglich)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// Bildschirm während einer Partie nicht ausgehen lassen
+let wachSperre = null;
+async function wachHalten(an) {
+  try {
+    if (an && 'wakeLock' in navigator && !wachSperre) { wachSperre = await navigator.wakeLock.request('screen'); wachSperre.addEventListener('release', () => { wachSperre = null; }); }
+    if (!an && wachSperre) { await wachSperre.release(); wachSperre = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && S.laeuft) wachHalten(true); });
+
+let letzte = performance.now();
+function schleife(t) {
+  let rest = Math.min(0.5, (t - letzte) / 1000); letzte = t;
+  while (rest > 0) { const dt = Math.min(0.05, rest); update(dt); rest -= dt; }
+  zeichne(); aktualisiereHand();
+  requestAnimationFrame(schleife);
+}
+start();
+requestAnimationFrame(schleife);
+</script>
+</body>
+</html>
